@@ -8,23 +8,23 @@ from .payload import EstimatorSettings, LoadEstimator
 ZERO = np.zeros(7)
 
 
-def joint_inertia():
-    """Diagonal of the nominal mass matrix at the home posture."""
+def mass_matrix(q=Q_HOME):
+    """Mass matrix of the nominal model, by default at the home posture."""
     dynamics = Dynamics()
-    rest = dynamics.inverse(Q_HOME, ZERO, ZERO)
-    return np.array([(dynamics.inverse(Q_HOME, ZERO, unit) - rest)[i]
-                     for i, unit in enumerate(np.eye(7))])
+    rest = dynamics.inverse(q, ZERO, ZERO)
+    return np.array([dynamics.inverse(q, ZERO, unit) - rest for unit in np.eye(7)])
 
 
 class PDGravity:
     """PD feedback plus gravity compensation with the nominal model.
 
-    The gains are scaled by each joint's inertia, so one bandwidth sets them all.
+    The gain matrices are the nominal mass matrix at the home posture times the
+    computed torque gains. At that posture and at rest the two controllers agree.
     """
 
     def __init__(self, bandwidth):
         self.dynamics = Dynamics(NOMINAL)
-        inertia = joint_inertia()
+        inertia = mass_matrix()
         self.kp = bandwidth**2 * inertia
         self.kd = 2 * bandwidth * inertia
 
@@ -34,7 +34,7 @@ class PDGravity:
     def torque(self, k, q, qd):
         ref = self.trajectory
         gravity = self.dynamics.inverse(q, ZERO, ZERO)
-        return self.kp * (ref.q[k] - q) + self.kd * (ref.qd[k] - qd) + gravity
+        return self.kp @ (ref.q[k] - q) + self.kd @ (ref.qd[k] - qd) + gravity
 
 
 class ComputedTorque:

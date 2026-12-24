@@ -1,0 +1,11 @@
+{
+  "bandwidth": 40,
+  "estimator": {
+    "window": 10,
+    "memory": 0.02,
+    "noise": 0.3,
+    "prior_mass": 2.0,
+    "prior_moment": 0.05,
+    "lag": 0
+  }
+}

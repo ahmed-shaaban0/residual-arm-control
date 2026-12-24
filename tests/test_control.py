@@ -34,3 +34,12 @@ def test_torque_stays_within_limits_and_runs_repeat():
     again = simulate(ComputedTorque(20.0), MOTION, arm, seed=1)
     assert np.all(np.abs(first.torque) <= TORQUE_LIMIT)
     np.testing.assert_array_equal(first.q, again.q)
+
+
+def test_the_load_can_change_during_a_motion():
+    empty, loaded = TRUE_ARM, with_load(TRUE_ARM, 2.0)
+    controller = ComputedTorque(20.0)
+    plain = simulate(controller, MOTION, empty)
+    picked_up = simulate(controller, MOTION, empty, change=(2.0, loaded))
+    np.testing.assert_array_equal(plain.q[:1000], picked_up.q[:1000])
+    assert np.abs(plain.q[1100:] - picked_up.q[1100:]).max() > 0.005

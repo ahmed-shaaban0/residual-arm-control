@@ -1,0 +1,9 @@
+{
+  "processor": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+  "repeats": 7,
+  "steps_per_second": {
+    "pd": 40648,
+    "computed_torque": 42105,
+    "adaptive": 24052
+  }
+}

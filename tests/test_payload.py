@@ -1,13 +1,17 @@
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from residual_arm.controllers import AdaptiveComputedTorque, ComputedTorque
 from residual_arm.model import NJ, NOMINAL, Q_HOME, TRUE_ARM, Dynamics, with_load
-from residual_arm.payload import Regressor
+from residual_arm.payload import EstimatorSettings, Regressor
 from residual_arm.simulate import metrics, simulate
 from residual_arm.trajectory import random_trajectory
 
 MOTION = random_trajectory(1000, duration=6.0)
+TUNED = Path(__file__).resolve().parents[1] / "results" / "settings.json"
 
 
 @pytest.mark.parametrize("com, tolerance", [((0, 0, 0), 1e-9), ((0.02, -0.03, 0.05), 0.15)])
@@ -45,3 +49,12 @@ def test_estimation_improves_tracking_with_a_load():
     plain = metrics(simulate(ComputedTorque(20.0), MOTION, arm), MOTION)
     adaptive = metrics(simulate(AdaptiveComputedTorque(20.0), MOTION, arm), MOTION)
     assert adaptive["hand_rms_mm"] < 0.6 * plain["hand_rms_mm"]
+
+
+def test_tuned_settings_find_the_mass_of_a_known_load():
+    chosen = json.loads(TUNED.read_text())
+    settings = EstimatorSettings(**chosen["estimator"])
+    controller = AdaptiveComputedTorque(chosen["bandwidth"], settings)
+    simulate(controller, MOTION, with_load(NOMINAL, 2.0, (0.03, -0.02, 0.04)))
+    # The short memory chosen for tracking recovers the mass but not the centre of mass.
+    assert controller.estimator.mass == pytest.approx(2.0, abs=0.1)

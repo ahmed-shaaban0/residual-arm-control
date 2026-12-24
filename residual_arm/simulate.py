@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import mujoco
 import numpy as np
 
-from .model import NJ, TORQUE_LIMIT, build_model
+from .model import DT, NJ, TORQUE_LIMIT, Load, build_model
 from .trajectory import hand_positions
 
 
@@ -18,9 +18,15 @@ class Run:
     torque: np.ndarray  # commanded torque after the limit
 
 
-def simulate(controller, trajectory, arm, seed=0):
-    """Track the trajectory with the arm described by arm; the seed sets the sensor noise."""
+def simulate(controller, trajectory, arm, seed=0, change=None):
+    """Track the trajectory with the arm described by arm; the seed sets the sensor noise.
+
+    change is an optional (time in seconds, ArmParams) pair. From that time on the arm
+    has the load and the friction of the new parameters.
+    """
     model = build_model(arm)
+    load = Load(model)
+    switch = -1 if change is None else round(change[0] / DT)
     data = mujoco.MjData(model)
     steps = len(trajectory)
     rng = np.random.default_rng(seed)
@@ -37,6 +43,11 @@ def simulate(controller, trajectory, arm, seed=0):
     hold = np.clip(data.qfrc_bias, -TORQUE_LIMIT, TORQUE_LIMIT).copy()
 
     for k in range(steps):
+        if k == switch:
+            new = change[1]
+            load.set(new.load_mass, new.load_com)
+            model.dof_frictionloss[:] = new.coulomb
+            model.dof_damping[:] = np.reshape(new.viscous, model.dof_damping.shape)
         q, qd = data.qpos.copy(), data.qvel.copy()
         command = controller.torque(k, q + noise_q[k], qd + noise_qd[k])
         command = np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT)
