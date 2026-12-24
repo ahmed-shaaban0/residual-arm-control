@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from .model import NOMINAL, Q_HOME, Dynamics
+from .model import NOMINAL, Q_HOME, TORQUE_LIMIT, Dynamics
+from .payload import EstimatorSettings, LoadEstimator
 
 ZERO = np.zeros(7)
 
@@ -51,3 +52,23 @@ class ComputedTorque:
         ref = self.trajectory
         acceleration = ref.qdd[k] + self.kp * (ref.q[k] - q) + self.kd * (ref.qd[k] - qd)
         return self.dynamics.inverse(q, qd, acceleration)
+
+
+class AdaptiveComputedTorque(ComputedTorque):
+    """Computed torque whose model carries the load estimated during the motion."""
+
+    def __init__(self, bandwidth, settings=None):
+        super().__init__(bandwidth)
+        self.estimator = LoadEstimator(settings or EstimatorSettings())
+
+    def reset(self, trajectory):
+        super().reset(trajectory)
+        self.estimator.reset()
+        self.dynamics.load.set(0.0)
+
+    def torque(self, k, q, qd):
+        command = super().torque(k, q, qd)
+        command = np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT)
+        if self.estimator.add(q, qd, command):
+            self.dynamics.load.set(self.estimator.mass, self.estimator.com)
+        return command
