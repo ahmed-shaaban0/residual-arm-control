@@ -30,6 +30,11 @@ A hypothesis that turns out wrong is reported as wrong.
 
 All methods use the same feedback gains, chosen once for the nominal controller on validation motions.
 
+Settled while building milestone 1, on development motions only:
+
+- One bandwidth sets the gains. PD uses them as matrices, scaled by the nominal mass matrix at the home posture. Gains scaled joint by joint became unstable well below the chosen bandwidth, because the joints are strongly coupled. That would have made PD a weak baseline.
+- The load estimator is tuned on three development conditions: 1 kg, 1.5 kg, and 1.5 kg picked up half-way. Its tuning chose a very short memory (0.02 s, one measurement window). It then also absorbs part of the friction. H3 assumes that the classical method does not model friction, so its test has to take this into account.
+
 ## Experiments
 
 - **Data:** 5, 10, 20, 40, 80 and 160 s of training motion.
@@ -40,7 +45,7 @@ All methods use the same feedback gains, chosen once for the nominal controller 
 
 ## Milestones
 
-- [ ] **1. Arm and classical control.** MuJoCo model, nominal and true arm, trajectory generator, controllers 1 to 3, tests (inverse dynamics matches the simulator, computed torque is near perfect when the model is right, payload estimation finds a known load), continuous integration, an animation.
+- [x] **1. Arm and classical control.** MuJoCo model, nominal and true arm, trajectory generator, controllers 1 to 3, tests (inverse dynamics matches the simulator, computed torque is near perfect when the model is right, payload estimation finds a known load), continuous integration, an animation.
 - [ ] **2. Learning.** Data collection, residual network, ensemble and gate, online last layer, tests, first tracking results.
 - [ ] **3. Experiments.** The four experiments with ten seeds, statistics, figures, hypotheses checked one by one, computation time per control step.
 - [ ] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
