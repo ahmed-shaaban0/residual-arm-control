@@ -52,7 +52,8 @@ All methods use the same feedback gains, chosen once for the nominal controller 
 - Negative results and wrong hypotheses are reported like any other result. If the plan has to change, it is changed here, with the reason.
 - `docs/log.md` is the lab log: short dated entries with what was done, the main numbers, decisions and open problems.
 - `ruff` and the tests pass on every commit. Large jobs save partial results and can resume.
-- The report cites the works in `docs/references.bib`.
+- The report is written in Typst (`paper/report.typ`, `paper/report.pdf`), four pages in two columns: abstract, question, related work, method, experiments, results with intervals, the hypotheses one by one, limits. It cites the works in `docs/references.bib`, each only for what it says.
+- The final README starts with the main result and figure, followed by the results table, how it works, how to run it, limits and a link to the report. A script checks every number in the README and the report against the result files.
 
 ## Known limits
 
