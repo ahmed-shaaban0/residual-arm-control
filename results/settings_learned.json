@@ -1,0 +1,20 @@
+{
+  "network": {
+    "width": 64,
+    "weight_decay": 1.0,
+    "steps": 100,
+    "batch": 128,
+    "rate": 0.003
+  },
+  "gate_factor": 4,
+  "online": {
+    "window": 10,
+    "memory": 0.02,
+    "prior": 1.0
+  },
+  "online_untrained": {
+    "window": 10,
+    "memory": 0.02,
+    "prior": 1.0
+  }
+}
