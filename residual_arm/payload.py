@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import mujoco
 import numpy as np
 
+from .measure import Window
 from .model import DT, LOAD_RADIUS, NJ, TORQUE_LIMIT, Dynamics
 
 # Relative size of the unexplained torque on each joint, Nm.
@@ -65,14 +66,10 @@ class EstimatorSettings:
 
 
 class LoadEstimator:
-    """Estimates the load from measured states and commanded torques.
+    """Estimates the load from measured states and commanded torques."""
 
-    Each measurement covers a short window. Its acceleration is the velocity change
-    over the window, so it matches the mean torque over the same window.
-    """
-
-    def __init__(self, settings=EstimatorSettings()):
-        self.settings = settings
+    def __init__(self, settings=None):
+        self.settings = settings = settings or EstimatorSettings()
         self.dynamics = Dynamics()  # nominal arm without a load
         self.regressor = Regressor(self.dynamics)
         self.weight = 1.0 / (settings.noise * JOINT_NOISE) ** 2
@@ -80,34 +77,23 @@ class LoadEstimator:
             1.0 / np.array([settings.prior_mass] + [settings.prior_moment] * 3) ** 2
         )
         self.keep = np.exp(-settings.window * DT / settings.memory)
+        self.window = Window(settings.window, settings.lag)
         self.reset()
 
     def reset(self):
         self.information = self.prior.copy()
         self.vector = np.zeros(4)
-        self.states = []
-        self.commands = [np.zeros(NJ)] * self.settings.lag
+        self.window.reset()
         self.mass, self.com = 0.0, np.zeros(3)
 
     def add(self, q, qd, command):
         """Take one control step. Returns True when the estimate has changed."""
-        window = self.settings.window
-        self.states.append((q, qd))
-        self.commands.append(command)
-        if len(self.states) <= window:
+        measurement = self.window.add(q, qd, command)
+        if measurement is None:
             return False
-
-        q_mean = sum(s[0] for s in self.states[1:-1]) + 0.5 * (self.states[0][0] + q)
-        qd_mean = sum(s[1] for s in self.states[1:-1]) + 0.5 * (self.states[0][1] + qd)
-        q_mean, qd_mean = q_mean / window, qd_mean / window
-        qdd = (qd - self.states[0][1]) / (window * DT)
-        torque = sum(self.commands[:window]) / window
-
         # A saturated command is not the torque the model needs, so it is skipped.
-        if np.all(np.abs(torque) < TORQUE_LIMIT):
-            self.update(q_mean, qd_mean, qdd, torque)
-        self.states = self.states[-1:]
-        self.commands = self.commands[window:]
+        if np.all(np.abs(measurement[3]) < TORQUE_LIMIT):
+            self.update(*measurement)
         return True
 
     def update(self, q, qd, qdd, torque):

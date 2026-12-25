@@ -16,6 +16,8 @@ class Run:
     q: np.ndarray  # true joint angles
     qd: np.ndarray
     torque: np.ndarray  # commanded torque after the limit
+    q_measured: np.ndarray  # what the controller saw
+    qd_measured: np.ndarray
 
 
 def simulate(controller, trajectory, arm, seed=0, change=None):
@@ -37,7 +39,7 @@ def simulate(controller, trajectory, arm, seed=0, change=None):
     data.qvel[:] = trajectory.qd[0]
     controller.reset(trajectory)
 
-    log = Run(np.empty((steps, NJ)), np.empty((steps, NJ)), np.empty((steps, NJ)))
+    log = Run(*(np.empty((steps, NJ)) for _ in range(5)))
     # Until the first command arrives, the motors hold the arm against gravity.
     mujoco.mj_forward(model, data)
     hold = np.clip(data.qfrc_bias, -TORQUE_LIMIT, TORQUE_LIMIT).copy()
@@ -49,6 +51,7 @@ def simulate(controller, trajectory, arm, seed=0, change=None):
             model.dof_frictionloss[:] = new.coulomb
             model.dof_damping[:] = np.reshape(new.viscous, model.dof_damping.shape)
         q, qd = data.qpos.copy(), data.qvel.copy()
+        log.q_measured[k], log.qd_measured[k] = q + noise_q[k], qd + noise_qd[k]
         command = controller.torque(k, q + noise_q[k], qd + noise_qd[k])
         command = np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT)
         log.q[k], log.qd[k], log.torque[k] = q, qd, command
