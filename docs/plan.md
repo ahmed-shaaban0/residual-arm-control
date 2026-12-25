@@ -35,6 +35,13 @@ Settled while building milestone 1, on development motions only:
 - One bandwidth sets the gains. PD uses them as matrices, scaled by the nominal mass matrix at the home posture. Gains scaled joint by joint became unstable well below the chosen bandwidth, because the joints are strongly coupled. That would have made PD a weak baseline.
 - The load estimator is tuned on three development conditions: 1 kg, 1.5 kg, and 1.5 kg picked up half-way. Its tuning chose a very short memory (0.02 s, one measurement window). It then also absorbs part of the friction. H3 assumes that the classical method does not model friction, so its test has to take this into account.
 
+Settled while building milestone 2, on development motions only:
+
+- Networks: two tanh layers of 64 units, trained for 100 steps. On average, shorter and longer training gave a higher closed-loop error.
+- The gate keeps exp(-(d/s)²) of the correction, with d the disagreement of the ensemble and s a factor times its 95 % point on validation data. The factor is the smallest that raises the error with the trained load by at most 5 %. Choosing it on the other development loads would only open the gate, since a larger correction always helps there.
+- The validation data for the gate scale (50 s of motion) is not counted in the seconds of training data.
+- A control was added: the online update on untrained features, tuned in the same way. It shows how much of the online result comes from the offline training.
+
 ## Experiments
 
 - **Data:** 5, 10, 20, 40, 80 and 160 s of training motion.
@@ -46,7 +53,7 @@ Settled while building milestone 1, on development motions only:
 ## Milestones
 
 - [x] **1. Arm and classical control.** MuJoCo model, nominal and true arm, trajectory generator, controllers 1 to 3, tests (inverse dynamics matches the simulator, computed torque is near perfect when the model is right, payload estimation finds a known load), continuous integration, an animation.
-- [ ] **2. Learning.** Data collection, residual network, ensemble and gate, online last layer, tests, first tracking results.
+- [x] **2. Learning.** Data collection, residual network, ensemble and gate, online last layer, tests, first tracking results.
 - [ ] **3. Experiments.** The four experiments with ten seeds, statistics, figures, hypotheses checked one by one, computation time per control step.
 - [ ] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
 

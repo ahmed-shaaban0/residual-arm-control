@@ -34,3 +34,33 @@
 
 - A friction-aware classical estimator is not in the plan. Milestone 3 should say how much of the estimator's gain comes from friction.
 - Mid-motion changes of load and friction are supported by `simulate` but not yet evaluated.
+
+## 2026-12-25: milestone 2, learned methods
+
+**Done**
+
+- Training data from computed torque with a 1 kg load: inputs (q, qd, qdd) and the torque the nominal model misses, over windows of 20 ms. Only measured states and commanded torques.
+- Ensemble of five small networks in NumPy, gate, Bayesian linear regression with forgetting on the last layer of one member. Tests.
+- The load estimator now uses the shared window code. The classical results did not change.
+- Tuning (`scripts/tune_learned.py`), first tracking results (`scripts/evaluate_learned.py`): 6 data sizes, 5 training seeds, 5 loads.
+
+**Tuned** (development training seed, validation motions): width 64, weight decay 1.0, 100 steps (a side check with 25, 50 and 75 steps at weight decay 1.0 was worse); gate factor 4; online memory 0.02 s, prior 1.0. Weight decay hardly matters at 100 steps. The online memory is at the lower edge of the grid, one window, as for the estimator.
+
+**Main numbers** (hand RMS in mm on 20 test motions, loads 0 / 1 / 3 kg)
+
+- Residual, 20 s: 2.01 / 0.95 / 4.52. 160 s: 2.02 / 0.60 / 4.34.
+- Gated, 20 s: 1.95 / 0.95 / 4.57.
+- Online, 20 s: 0.17 / 0.14 / 0.38. 160 s: 0.17 / 0.12 / 0.33.
+- Online, untrained features: 0.11 / 0.16 / 0.52.
+- Load estimation: 0.66 / 0.37 / 0.28.
+
+**Observations**
+
+- H1 holds for the trained load only, so far. H2: the gate has removed almost none of the harm. H3: not testable yet, since friction changes are not evaluated.
+- The gate stays almost open everywhere (mean 0.92 to 0.97 on validation motions). At a factor of 2 it costs more than 5 % on familiar motion. The disagreement grows too little away from the data, perhaps because such short training keeps the members close to each other. Not checked.
+- The untrained control is close to the trained online method at light loads and clearly worse at 2 and 3 kg. A claim that learning helps online has to rest on the difference between the two.
+
+**Open**
+
+- Ten seeds, changes during the motion, friction, unfamiliar motion, time per control step.
+- The online method and the estimator both use a 20 ms memory. A simple disturbance observer would be a fair further baseline.
