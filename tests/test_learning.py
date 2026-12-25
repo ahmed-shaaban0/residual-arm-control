@@ -3,7 +3,14 @@ import pytest
 
 from residual_arm.controllers import ComputedTorque
 from residual_arm.data import STRIDE, WINDOW, collect, samples
-from residual_arm.learned import GatedResidualController, ResidualController, gate
+from residual_arm.learned import (
+    GatedResidualController,
+    LastLayer,
+    OnlineResidualController,
+    OnlineSettings,
+    ResidualController,
+    gate,
+)
 from residual_arm.measure import Window, average
 from residual_arm.model import DT, NOMINAL, TRUE_ARM, with_load
 from residual_arm.network import Ensemble, NetworkSettings
@@ -86,3 +93,27 @@ def test_the_gate_opens_and_closes(ensemble):
         run[name] = simulate(controller, motion, ARM).torque
     np.testing.assert_allclose(run["open"], run["residual"])
     np.testing.assert_allclose(run["closed"], run["plain"])
+
+
+def test_last_layer_regression_finds_known_weights_and_keeps_the_prior():
+    rng = np.random.default_rng(0)
+    start, true = rng.standard_normal((2, 4, 2))
+    regression = LastLayer(start, OnlineSettings(memory=1e9, prior=1e-6))
+    np.testing.assert_allclose(regression.weights, start)
+    for _ in range(50):
+        features = rng.standard_normal(4)
+        regression.update(features, features @ true)
+    np.testing.assert_allclose(regression.weights, true, atol=1e-5)
+    stiff = LastLayer(start, OnlineSettings(prior=1e9))
+    stiff.update(np.ones(4), np.ones(2))
+    np.testing.assert_allclose(stiff.weights, start, atol=1e-6)
+
+
+def test_online_updates_adapt_to_a_load_that_was_not_trained(ensemble):
+    arm, motion = with_load(TRUE_ARM, 3.0), random_trajectory(1000, 5.0)
+    fixed = metrics(simulate(ResidualController(20.0, ensemble), motion, arm), motion)
+    online = OnlineResidualController(20.0, ensemble)
+    first = simulate(online, motion, arm)
+    assert metrics(first, motion)["hand_rms_mm"] < 0.7 * fixed["hand_rms_mm"]
+    # A second run starts again from the trained weights.
+    np.testing.assert_array_equal(simulate(online, motion, arm).q, first.q)
