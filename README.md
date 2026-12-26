@@ -4,52 +4,64 @@ Learned residual dynamics with an uncertainty gate, compared with classical adap
 
 A model-based controller tracks well only if its model is right. When a robot arm carries an unknown load, or its friction changes, it is not. This project trains a neural network to predict the missing torque from a few seconds of motion, lets the controller notice when the network is outside what it has seen, and compares the result with well-tuned classical controllers.
 
-**Status:** in progress. The arm, the classical controllers and the learned methods are built, with first tracking results. The full experiments and the report are still to come. The question, hypotheses, methods and milestones are in [docs/plan.md](docs/plan.md).
+**Status:** in progress. The arm, the controllers and the experiments are done. The report is still to come. The question, hypotheses, methods and milestones are in [docs/plan.md](docs/plan.md).
+
+## Main result
+
+A quickly updated estimate of the missing torque matters far more than what was learned offline. A disturbance observer, which needs no training data, is as good as or better than the learned controllers in most conditions.
+
+How many seconds does a learned method need to beat the classical ones? Against computed torque, 5 s are enough at 1 to 3 kg. Against load estimation, the fixed residual network does not get there with 160 s. The online update does with 5 s at 0 to 2 kg, but so does the observer with none.
+
+![Tracking error against seconds of training motion](docs/figures/main.png)
+
+Hand position error in mm (RMS), mean over 20 test motions of 10 s on the true arm: unknown load, joint friction, link masses off by up to 10 %, a 4 ms actuator delay and sensor noise. The networks are trained on motion with a 1 kg load only and averaged over ten training seeds. Where two numbers are given, they are for 20 s and 160 s of training motion. After a change the error is that of the last 5 s.
+
+| Condition | Computed torque | Load estimation | Disturbance observer | Residual network | Gated residual | Online last layer | Online, untrained features |
+|---|---|---|---|---|---|---|---|
+| 0 kg | 0.71 | 0.66 | 0.10 | 2.01 / 2.02 | 1.95 / 1.96 | 0.17 / 0.17 | 0.10 |
+| 0.5 kg | 1.29 | 0.50 | 0.11 | 1.16 / 1.05 | 1.11 / 1.00 | 0.14 / 0.13 | 0.12 |
+| 1 kg (trained) | 2.23 | 0.37 | 0.13 | 0.93 / 0.60 | 0.93 / 0.61 | 0.14 / 0.12 | 0.16 |
+| 2 kg | 4.24 | 0.29 | 0.19 | 2.51 / 2.31 | 2.56 / 2.36 | 0.21 / 0.18 | 0.29 |
+| 3 kg | 6.28 | 0.28 | 0.32 | 4.50 / 4.34 | 4.56 / 4.39 | 0.38 / 0.34 | 0.52 |
+| 2 kg picked up | 4.26 | 0.35 | 0.25 | 2.51 / 2.33 | 2.56 / 2.38 | 0.32 / 0.31 | 0.36 |
+| 2 kg dropped | 0.83 | 0.71 | 0.20 | 2.05 / 2.05 | 1.99 / 1.99 | 0.31 / 0.31 | 0.29 |
+| friction doubles (1 kg) | 2.61 | 0.88 | 0.18 | 1.33 / 1.08 | 1.34 / 1.09 | 0.21 / 0.19 | 0.23 |
+| faster motion (1 kg) | 2.21 | 0.44 | 0.18 | 1.12 / 0.83 | 1.12 / 0.85 | 0.20 / 0.18 | 0.20 |
+| new region (1 kg) | 3.01 | 0.46 | 0.15 | 1.23 / 0.92 | 1.25 / 1.02 | 0.15 / 0.14 | 0.18 |
+
+PD with gravity compensation, 95 % bootstrap intervals, differences paired by test motion, worst errors, torque use and recovery times are in [results/summary.csv](results/summary.csv).
+
+## The three hypotheses
+
+They were written before any experiment. The rules for judging them were added to [the plan](docs/plan.md) before the final experiments, after the first results of milestone 2 had been seen.
+
+- **H1, a residual learned from 20 s or less beats computed torque: true near and above the trained load, wrong without a load.** At 1 to 3 kg it has the lower error even with 5 s, at 0.5 kg with 10 and 20 s. At 0 kg it is much worse (2.01 against 0.71 mm with 20 s), because it adds the torque for a load that is not there.
+- **H2, outside the trained load the plain residual is worse than load estimation, and gating removes most of that harm: the first part holds, the second is wrong.** The gate removes at most 9 % of the difference at 0 and 0.5 kg, and adds to the error at 2 and 3 kg. It keeps about 97 % of the correction at every load, because a new load hardly changes the network's inputs. In the new region it closes a little more (93 %), although the correction still helps there.
+- **H3, updating the last layer online matches load estimation for a changed load and beats it for changed friction: mostly true, but not thanks to learning.** It is better than load estimation at 0 to 2 kg, after picking up or dropping a load and after friction doubles (0.21 against 0.88 mm). It is worse at 3 kg (0.38 against 0.28 mm with 20 s). The disturbance observer, which is the same update with nothing learned, does as well or better on most of these.
+
+## What offline training adds
+
+- Against the same online update on untrained features, training helps with heavy loads (0.34 against 0.52 mm at 3 kg with 160 s) and in the new region (0.14 against 0.18 mm).
+- Against the disturbance observer the gain is at most 0.02 mm, in the new region, and at 1 and 2 kg and after enough training. With no load, a dropped load or a picked-up load the observer is clearly better.
+- The fixed residual never reaches load estimation, at any load or amount of data.
+- Friction does not explain the success of load estimation. Without friction its error is 0.08 to 0.17 mm at 0 to 3 kg; with friction it is 0.28 to 0.66 mm.
+
+![Error over time around a change](docs/figures/changes.png)
+
+A load picked up or dropped makes a short spike of error in the fast adaptive controllers. On average all controllers are back near their own level for the new condition within 0.25 s. That level differs a lot between them.
+
+## Time per control step
+
+One core of an Intel Xeon at 2.1 GHz; the control period is 2000 µs ([results/speed.json](results/speed.json)).
+
+| | PD | Computed torque | Load estimation | Disturbance observer | Residual | Gated | Online |
+|---|---|---|---|---|---|---|---|
+| Mean (µs) | 5.3 | 5.6 | 15.1 | 10.9 | 29.2 | 30.8 | 23.6 |
+| 99th percentile (µs) | 5.6 | 5.8 | 85.2 | 45.9 | 33.6 | 35.7 | 105.2 |
 
 ![Figure eight with a 3 kg load, without and with load estimation](docs/figures/load_3kg.gif)
 
 The hand follows a figure eight while holding 3 kg that the controller does not know about. The grey line is the wanted path. The red line is the actual path, with its error drawn 10 times larger.
-
-## Classical controllers so far
-
-Hand position error in mm (RMS), mean over 20 test motions of 10 s. All runs use the true arm: unknown load, joint friction, link masses off by up to 10 %, a 4 ms actuator delay and sensor noise.
-
-| Controller | 0 kg | 0.5 kg | 1 kg | 2 kg | 3 kg |
-|---|---|---|---|---|---|
-| PD with gravity compensation | 1.02 | 1.49 | 2.41 | 4.48 | 6.61 |
-| Computed torque | 0.71 | 1.29 | 2.23 | 4.24 | 6.28 |
-| Computed torque with load estimation | 0.66 | 0.50 | 0.37 | 0.29 | 0.28 |
-
-![Tracking error against load](docs/figures/classical.png)
-
-Load estimation is a strong baseline here. Its tuning chose a very short memory, so it follows the recent torque error closely. It therefore also makes up for part of the friction and the model error, and its mass estimate is noisy.
-
-On one core, simulation and controller together run at about 42,000 control steps per second with computed torque and 24,000 with load estimation ([results/speed.json](results/speed.json)).
-
-## Learned controllers, first results
-
-The networks are trained on motion with a 1 kg load only. Same 20 test motions, hand error in mm (RMS), mean over 5 training seeds.
-
-| Controller | Training motion | 0 kg | 0.5 kg | 1 kg | 2 kg | 3 kg |
-|---|---|---|---|---|---|---|
-| Residual network | 20 s | 2.01 | 1.17 | 0.95 | 2.53 | 4.52 |
-| Residual network | 160 s | 2.02 | 1.05 | 0.60 | 2.31 | 4.34 |
-| Gated residual | 20 s | 1.95 | 1.11 | 0.95 | 2.58 | 4.57 |
-| Gated residual | 160 s | 1.96 | 1.00 | 0.61 | 2.36 | 4.40 |
-| Online last layer | 20 s | 0.17 | 0.14 | 0.14 | 0.21 | 0.38 |
-| Online last layer | 160 s | 0.17 | 0.13 | 0.12 | 0.18 | 0.33 |
-| Online, untrained features | none | 0.11 | 0.12 | 0.16 | 0.29 | 0.52 |
-
-![Tracking error against seconds of training motion](docs/figures/learned.png)
-
-The gated and the plain residual lie almost on top of each other. Intervals are 95 % bootstrap intervals over the test motions.
-
-- With the trained load, the fixed residual cuts the error of computed torque from 2.23 to 0.95 mm with 20 s of motion. It stays behind load estimation (0.37 mm), even with 160 s.
-- With no load it is worse than computed torque: it adds the torque for a load that is not there.
-- The gate does not work so far. It keeps more than 90 % of the correction on average, also for faster motions than in training ([results/gate_check.csv](results/gate_check.csv)). A changed load hardly changes the network's inputs, so the ensemble cannot be expected to see it.
-- The online update has the lowest error up to 2 kg. At 3 kg load estimation is still ahead. But much of this comes from fast regression on recent torque errors: the same update on features that were never trained comes close at 0.5 and 1 kg and is better with no load. Offline training helps at heavy loads (0.18 against 0.29 mm at 2 kg, 0.33 against 0.52 mm at 3 kg, with 160 s).
-
-These are first results. Changes during a motion, friction changes, unfamiliar motion and ten seeds are the next milestone, and the hypotheses in the plan are judged there.
 
 ## Run it
 
@@ -59,11 +71,11 @@ Python 3.10 or newer.
 pip install -e ".[test,figures]"
 pytest
 python scripts/tune.py        # gain and estimator, on development motions (about 10 minutes on 4 cores)
-python scripts/evaluate.py    # test motions, writes results/classical.csv
 python scripts/tune_learned.py     # network, gate and online update (about 15 minutes)
-python scripts/evaluate_learned.py # writes results/learned.csv (about 20 minutes)
-python scripts/figures.py     # the figures and the tables above
-python scripts/benchmark.py   # control steps per second
+python scripts/tune_observer.py    # disturbance observer (about 1 minute)
+python scripts/experiments.py      # all experiments (about 1 hour on 4 cores), can resume
+python scripts/analyze.py          # statistics, hypothesis checks, figures and the main table
+python scripts/benchmark.py   # time per control step
 MUJOCO_GL=egl python scripts/animate.py   # or MUJOCO_GL=osmesa
 ```
 
@@ -80,11 +92,11 @@ MUJOCO_GL=egl python scripts/animate.py   # or MUJOCO_GL=osmesa
 | `residual_arm/measure.py` | short windows of motion for the estimator and the learned methods |
 | `residual_arm/data.py` | training data: the torque that the nominal model misses |
 | `residual_arm/network.py` | ensemble of five small networks in NumPy |
-| `residual_arm/learned.py` | residual, gated residual and online last layer |
+| `residual_arm/learned.py` | residual, gated residual, online last layer, disturbance observer |
 
 ## Limits
 
-Simulation only. The arm is close to a Franka Panda in layout, masses and torque limits, but it is not a validated model of that robot. The load is rigid and contacts are not simulated.
+Simulation only. The arm is close to a Franka Panda in layout, masses and torque limits, but it is not a validated model of that robot. The load is rigid and contacts are not simulated. The delay is short and the noise small, which favours fast estimators such as the disturbance observer; longer delays and more noise were not tested. The faster motions pass the Panda's joint velocity limits in places, which the simulation does not enforce. The new region lies outside the training motions and its motions have half the swing.
 
 ## License
 

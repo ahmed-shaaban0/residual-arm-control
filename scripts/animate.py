@@ -10,7 +10,7 @@ os.environ.setdefault("MUJOCO_GL", "egl")
 import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 from common import ROOT, read_settings  # noqa: E402
-from evaluate import make_controller  # noqa: E402
+from experiments import make_classical as make_controller  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from residual_arm.model import DT, TRUE_ARM, build_model, with_load  # noqa: E402

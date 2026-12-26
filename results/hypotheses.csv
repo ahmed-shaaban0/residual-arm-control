@@ -1,0 +1,48 @@
+check,seconds,condition,first,second,first_mm,second_mm,difference_mm,low,high,result,share_removed,holds
+H1,5,load 0,residual,computed_torque,1.8815,0.7141,1.1674,1.1364,1.1986,higher,,no
+H1,5,load 0.5,residual,computed_torque,1.2454,1.2885,-0.0431,-0.1126,0.0271,no clear difference,,no
+H1,5,load 1,residual,computed_torque,1.3222,2.2286,-0.9064,-0.9857,-0.8239,lower,,yes
+H1,5,load 2,residual,computed_torque,2.9196,4.2379,-1.3183,-1.3712,-1.2617,lower,,yes
+H1,5,load 3,residual,computed_torque,4.8789,6.2781,-1.3992,-1.4467,-1.3495,lower,,yes
+H1,10,load 0,residual,computed_torque,1.9491,0.7141,1.235,1.1955,1.275,higher,,no
+H1,10,load 0.5,residual,computed_torque,1.1831,1.2885,-0.1055,-0.1801,-0.0328,lower,,yes
+H1,10,load 1,residual,computed_torque,1.1004,2.2286,-1.1282,-1.2086,-1.0463,lower,,yes
+H1,10,load 2,residual,computed_torque,2.6941,4.2379,-1.5438,-1.5915,-1.493,lower,,yes
+H1,10,load 3,residual,computed_torque,4.6712,6.2781,-1.6069,-1.6502,-1.5611,lower,,yes
+H1,20,load 0,residual,computed_torque,2.0136,0.7141,1.2995,1.2471,1.3525,higher,,no
+H1,20,load 0.5,residual,computed_torque,1.1628,1.2885,-0.1257,-0.201,-0.049,lower,,yes
+H1,20,load 1,residual,computed_torque,0.9279,2.2286,-1.3007,-1.3848,-1.2153,lower,,yes
+H1,20,load 2,residual,computed_torque,2.5108,4.2379,-1.7271,-1.7755,-1.6738,lower,,yes
+H1,20,load 3,residual,computed_torque,4.5045,6.2781,-1.7735,-1.8194,-1.7228,lower,,yes
+H2 harm,20,load 0,residual,adaptive,2.0136,0.658,1.3556,1.3027,1.4085,higher,,yes
+H2 gate,20,load 0,gated,residual,1.9479,2.0136,-0.0657,-0.0684,-0.0626,lower,0.0484,no
+H2 harm,20,load 0.5,residual,adaptive,1.1628,0.4974,0.6655,0.6279,0.7057,higher,,yes
+H2 gate,20,load 0.5,gated,residual,1.1068,1.1628,-0.056,-0.0586,-0.0532,lower,0.0842,no
+H2 harm,20,load 2,residual,adaptive,2.5108,0.2947,2.2161,2.0325,2.4015,higher,,yes
+H2 gate,20,load 2,gated,residual,2.5616,2.5108,0.0507,0.0479,0.0536,higher,-0.0229,no
+H2 harm,20,load 3,residual,adaptive,4.5045,0.2844,4.2201,3.939,4.5023,higher,,yes
+H2 gate,20,load 3,gated,residual,4.5608,4.5045,0.0563,0.0536,0.0588,higher,-0.0133,no
+H3,20,load 0,online,adaptive,0.168,0.658,-0.4899,-0.5241,-0.4546,lower,,yes
+H3,20,load 0.5,online,adaptive,0.1396,0.4974,-0.3577,-0.3888,-0.3274,lower,,yes
+H3,20,load 1,online,adaptive,0.1377,0.371,-0.2333,-0.2527,-0.214,lower,,yes
+H3,20,load 2,online,adaptive,0.207,0.2947,-0.0877,-0.1089,-0.0663,lower,,yes
+H3,20,load 3,online,adaptive,0.3779,0.2844,0.0935,0.0482,0.1527,higher,,no
+H3,20,picked up,online,adaptive,0.3211,0.3503,-0.0293,-0.0536,-0.0057,lower,,yes
+H3,20,dropped,online,adaptive,0.3141,0.7051,-0.391,-0.4396,-0.3401,lower,,yes
+H3,20,friction doubles,online,adaptive,0.2066,0.8751,-0.6685,-0.7431,-0.6018,lower,,yes
+H2 harm,160,load 0,residual,adaptive,2.0171,0.658,1.3592,1.2931,1.4256,higher,,yes
+H2 gate,160,load 0,gated,residual,1.96,2.0171,-0.0571,-0.0629,-0.0516,lower,0.042,no
+H2 harm,160,load 0.5,residual,adaptive,1.0487,0.4974,0.5513,0.5087,0.6001,higher,,yes
+H2 gate,160,load 0.5,gated,residual,0.9968,1.0487,-0.0518,-0.0571,-0.0467,lower,0.094,no
+H2 harm,160,load 2,residual,adaptive,2.3068,0.2947,2.0121,1.8321,2.1902,higher,,yes
+H2 gate,160,load 2,gated,residual,2.3588,2.3068,0.052,0.0472,0.057,higher,-0.0259,no
+H2 harm,160,load 3,residual,adaptive,4.3411,0.2844,4.0566,3.7832,4.3276,higher,,yes
+H2 gate,160,load 3,gated,residual,4.3948,4.3411,0.0538,0.0486,0.0591,higher,-0.0133,no
+H3,160,load 0,online,adaptive,0.1685,0.658,-0.4895,-0.5249,-0.4532,lower,,yes
+H3,160,load 0.5,online,adaptive,0.131,0.4974,-0.3664,-0.3977,-0.3357,lower,,yes
+H3,160,load 1,online,adaptive,0.1211,0.371,-0.2499,-0.2696,-0.2302,lower,,yes
+H3,160,load 2,online,adaptive,0.1829,0.2947,-0.1117,-0.1324,-0.0917,lower,,yes
+H3,160,load 3,online,adaptive,0.3356,0.2844,0.0512,0.019,0.0853,higher,,no
+H3,160,picked up,online,adaptive,0.3053,0.3503,-0.045,-0.069,-0.0219,lower,,yes
+H3,160,dropped,online,adaptive,0.3098,0.7051,-0.3953,-0.4444,-0.3436,lower,,yes
+H3,160,friction doubles,online,adaptive,0.1889,0.8751,-0.6862,-0.7605,-0.6193,lower,,yes

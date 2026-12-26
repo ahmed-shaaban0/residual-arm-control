@@ -1,9 +1,41 @@
 {
-  "processor": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "repeats": 7,
-  "steps_per_second": {
-    "pd": 40648,
-    "computed_torque": 42105,
-    "adaptive": 24052
+  "controllers": {
+    "pd": {
+      "mean_us": 5.3,
+      "p99_us": 5.6,
+      "steps_per_second_with_simulation": 66761
+    },
+    "computed_torque": {
+      "mean_us": 5.6,
+      "p99_us": 5.8,
+      "steps_per_second_with_simulation": 59629
+    },
+    "adaptive": {
+      "mean_us": 15.1,
+      "p99_us": 85.2,
+      "steps_per_second_with_simulation": 35349
+    },
+    "observer": {
+      "mean_us": 10.9,
+      "p99_us": 45.9,
+      "steps_per_second_with_simulation": 44115
+    },
+    "residual": {
+      "mean_us": 29.2,
+      "p99_us": 33.6,
+      "steps_per_second_with_simulation": 22789
+    },
+    "gated": {
+      "mean_us": 30.8,
+      "p99_us": 35.7,
+      "steps_per_second_with_simulation": 22399
+    },
+    "online": {
+      "mean_us": 23.6,
+      "p99_us": 105.2,
+      "steps_per_second_with_simulation": 24065
+    }
   }
 }
