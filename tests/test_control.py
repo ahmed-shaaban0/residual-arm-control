@@ -1,8 +1,9 @@
 import numpy as np
+import pytest
 
 from residual_arm.controllers import ComputedTorque, PDGravity
-from residual_arm.model import NOMINAL, TORQUE_LIMIT, TRUE_ARM, with_load
-from residual_arm.simulate import metrics, simulate
+from residual_arm.model import DT, NOMINAL, TORQUE_LIMIT, TRUE_ARM, with_load
+from residual_arm.simulate import metrics, recovery_time, simulate
 from residual_arm.trajectory import random_trajectory
 
 MOTION = random_trajectory(1000, duration=4.0)
@@ -43,3 +44,11 @@ def test_the_load_can_change_during_a_motion():
     picked_up = simulate(controller, MOTION, empty, change=(2.0, loaded))
     np.testing.assert_array_equal(plain.q[:1000], picked_up.q[:1000])
     assert np.abs(plain.q[1100:] - picked_up.q[1100:]).max() > 0.005
+
+
+def test_recovery_time_of_a_decaying_error():
+    reference = np.ones(2000)
+    error = reference.copy()
+    error[1000:1400] = 5.0
+    assert recovery_time(error, reference, 1000, window=1) == pytest.approx(400 * DT)
+    assert recovery_time(reference + 5.0, reference, 1000) is None

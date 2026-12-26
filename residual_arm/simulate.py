@@ -64,10 +64,15 @@ def simulate(controller, trajectory, arm, seed=0, change=None):
     return log
 
 
-def metrics(run, trajectory):
-    """Tracking errors and torque use of one motion."""
+def hand_error(run, trajectory):
+    """Distance of the hand from where it should be, in mm, one value per control step."""
     hand = hand_positions(run.q) - hand_positions(trajectory.q)
-    distance = 1000 * np.linalg.norm(hand, axis=1)
+    return 1000 * np.linalg.norm(hand, axis=1)
+
+
+def metrics(run, trajectory, distance=None):
+    """Tracking errors and torque use of one motion."""
+    distance = hand_error(run, trajectory) if distance is None else distance
     return {
         "hand_rms_mm": float(np.sqrt(np.mean(distance**2))),
         "hand_max_mm": float(distance.max()),
@@ -75,3 +80,28 @@ def metrics(run, trajectory):
         "torque_rms_nm": float(np.sqrt(np.mean(run.torque**2))),
         "saturated": float(np.mean(np.any(np.abs(run.torque) >= TORQUE_LIMIT, axis=1))),
     }
+
+
+def running_rms(values, window):
+    """RMS of the last window values at every step (of all values so far at the start)."""
+    total = np.concatenate([[0.0], np.cumsum(np.square(values))])
+    end = np.arange(1, len(values) + 1)
+    start = np.maximum(end - window, 0)
+    return np.sqrt(np.maximum(total[end] - total[start], 0.0) / (end - start))
+
+
+def recovery_time(error, reference, switch, window=50, hold=250):
+    """Seconds after the change until the error is close to that of the reference run.
+
+    The reference run has the new condition from the start. Both errors are running
+    RMS values over window steps. Close means within 0.2 mm or 20 %, the larger, and
+    it has to stay so for hold steps. Returns None if that never happens.
+    """
+    now, ref = running_rms(error, window), running_rms(reference, window)
+    close = now <= ref + np.maximum(0.2, 0.2 * ref)
+    run = 0
+    for k in range(switch, len(close)):
+        run = run + 1 if close[k] else 0
+        if run == hold:
+            return (k - hold + 1 - switch) * DT
+    return None
