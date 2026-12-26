@@ -64,7 +64,7 @@ Settled before running milestone 3, before any of its results:
 
 - [x] **1. Arm and classical control.** MuJoCo model, nominal and true arm, trajectory generator, controllers 1 to 3, tests (inverse dynamics matches the simulator, computed torque is near perfect when the model is right, payload estimation finds a known load), continuous integration, an animation.
 - [x] **2. Learning.** Data collection, residual network, ensemble and gate, online last layer, tests, first tracking results.
-- [ ] **3. Experiments.** The four experiments with ten seeds, statistics, figures, hypotheses checked one by one, computation time per control step.
+- [x] **3. Experiments.** The four experiments with ten seeds, statistics, figures, hypotheses checked one by one, computation time per control step.
 - [ ] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
 
 ## Working rules

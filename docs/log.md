@@ -64,3 +64,36 @@
 
 - Ten seeds, changes during the motion, friction, unfamiliar motion, time per control step.
 - The online method and the estimator both use a 20 ms memory. A simple disturbance observer would be a fair further baseline.
+
+## 2026-12-26: milestone 3, experiments
+
+**Done**
+
+- Disturbance observer as a further baseline, tuned on the development conditions of the online update (`results/tuning_observer.csv`): memory 0.02 s, prior 0.001, both at the lower edge of the grid.
+- Rules for judging H1 to H3 written into the plan before the runs. The first results of milestone 2 were already known.
+- `scripts/experiments.py`: 44,940 runs, ten training seeds, about an hour on 4 cores. It replaces `evaluate.py` and `evaluate_learned.py`; `scripts/analyze.py` replaces `figures.py`. The gate values are now in `results/experiments.csv` instead of a separate check.
+- Time per control step (`results/speed.json`).
+
+**Main numbers** (hand RMS in mm; load estimation / observer / online with 20 s)
+
+- 1 kg: 0.37 / 0.13 / 0.14. 3 kg: 0.28 / 0.32 / 0.38.
+- After a 2 kg pick-up: 0.35 / 0.25 / 0.32. After a drop: 0.71 / 0.20 / 0.31. After friction doubles: 0.88 / 0.18 / 0.21.
+- Fixed residual with 20 s at 0 / 1 / 3 kg: 2.01 / 0.93 / 4.50.
+
+**Hypotheses**
+
+- H1: holds near and above the trained load, fails at 0 kg.
+- H2: the residual is worse than load estimation outside the trained load; the gate does not remove the harm.
+- H3: holds except at 3 kg, but the observer does as well or better in most conditions, so it is not evidence for learning.
+
+**Observations**
+
+- Without friction, load estimation has 0.08 to 0.17 mm. Friction hurts it; it does not explain its gain over computed torque.
+- The observer's advantage probably depends on the short delay and small noise. Not tested.
+- Recovery after a change takes under 0.25 s on average for every controller, measured against its own level under the new condition.
+- At 1 kg on the circle and figure eight (20 s): observer 0.10 and 0.10, online 0.12 and 0.13, load estimation 0.35 and 0.33, residual 0.81 and 0.68.
+
+**Open**
+
+- Report and final README (milestone 4), including a script that checks the numbers against the result files.
+- Robustness to longer delay and more noise is not part of the plan and was not run.
