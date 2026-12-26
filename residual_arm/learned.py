@@ -129,3 +129,32 @@ class OnlineResidualController(ComputedTorque):
             missing = torque - self.nominal.inverse(q_mean, qd_mean, qdd)
             target = (missing - self.ensemble.y_mean) / self.ensemble.y_std
             self.regression.update(self.features(np.concatenate([q_mean, qd_mean, qdd])), target)
+
+
+class DisturbanceObserver(ComputedTorque):
+    """Computed torque plus a running estimate of the missing torque on each joint.
+
+    This is the online update with a constant as its only feature and nothing learned,
+    so it shows what fast regression on recent torque errors does on its own.
+    """
+
+    def __init__(self, bandwidth, settings=None):
+        super().__init__(bandwidth)
+        settings = settings or OnlineSettings()
+        self.regression = LastLayer(np.zeros((1, 7)), settings)
+        self.window = Window(settings.window)
+        self.nominal = Dynamics()
+
+    def reset(self, trajectory):
+        super().reset(trajectory)
+        self.regression.reset()
+        self.window.reset()
+
+    def torque(self, k, q, qd):
+        command = super().torque(k, q, qd) + self.regression.weights[0]
+        command = np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT)
+        measurement = self.window.add(q, qd, command)
+        if measurement is not None and np.all(np.abs(measurement[3]) < TORQUE_LIMIT):
+            missing = measurement[3] - self.nominal.inverse(*measurement[:3])
+            self.regression.update(np.ones(1), missing)
+        return command

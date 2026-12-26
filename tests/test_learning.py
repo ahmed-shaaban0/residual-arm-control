@@ -4,6 +4,7 @@ import pytest
 from residual_arm.controllers import ComputedTorque
 from residual_arm.data import STRIDE, WINDOW, collect, samples
 from residual_arm.learned import (
+    DisturbanceObserver,
     GatedResidualController,
     LastLayer,
     OnlineResidualController,
@@ -117,3 +118,13 @@ def test_online_updates_adapt_to_a_load_that_was_not_trained(ensemble):
     assert metrics(first, motion)["hand_rms_mm"] < 0.7 * fixed["hand_rms_mm"]
     # A second run starts again from the trained weights.
     np.testing.assert_array_equal(simulate(online, motion, arm).q, first.q)
+
+
+def test_observer_lowers_the_error_with_an_unknown_load():
+    motion = random_trajectory(0, 3.0)
+    arm = with_load(TRUE_ARM, 2.0)
+    errors = [
+        metrics(simulate(c, motion, arm), motion)["hand_rms_mm"]
+        for c in (ComputedTorque(40), DisturbanceObserver(40, OnlineSettings(memory=0.02)))
+    ]
+    assert errors[1] < 0.5 * errors[0]

@@ -42,6 +42,16 @@ Settled while building milestone 2, on development motions only:
 - The validation data for the gate scale (50 s of motion) is not counted in the seconds of training data.
 - A control was added: the online update on untrained features, tuned in the same way. It shows how much of the online result comes from the offline training.
 
+Settled before running milestone 3, before any of its results:
+
+- A seventh controller is added: a **disturbance observer**, computed torque plus a running estimate of the missing torque on each joint. It is the online update with a constant as its only feature. It is tuned on the same grid and development conditions as the online update.
+- Changes happen at 5 s of a 10 s motion: a 2 kg load is picked up, a 2 kg load is dropped, or friction doubles with the 1 kg load. Errors after a change are taken over the last 5 s. The recovery time is the time until the error, as a running RMS over 0.1 s, stays for 0.5 s within 0.2 mm or 20 % (the larger) of a run that had the new condition from the start.
+- Unfamiliar motion, with the 1 kg load: 1.6 times faster, and a region outside the training motions (joint 2 centred at 0.8 rad, training stays below 0.4 rad; half the swing, so these motions are also slower). The region is outside the training data, not cut out of it.
+- The classical controllers are also run on an arm without friction, to see how much of the load estimation's gain comes from friction.
+- Judging H1: with 20 s or less, the 95 % interval of residual minus computed torque lies below zero; reported for every load.
+- Judging H2: outside the trained load, the residual is worse than load estimation (interval above zero), and the gate removes more than half of that difference.
+- Judging H3: on the error after a change, online minus load estimation. "As good" means the interval does not lie above zero, "better" that it lies below zero.
+
 ## Experiments
 
 - **Data:** 5, 10, 20, 40, 80 and 160 s of training motion.
