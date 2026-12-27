@@ -3,8 +3,8 @@
 Each value is a mean over the 20 random test motions, after averaging over training
 seeds. The intervals are 95 % bootstrap intervals over the motions; differences
 between controllers are paired by motion. After a change the error is that of the
-last 5 s. Writes results/summary.csv, results/hypotheses.csv and the figures, and
-prints the tables of the README.
+last 5 s. Writes results/summary.csv, results/hypotheses.csv and the figures of the README
+and the report, and prints the tables of the README.
 """
 
 import csv
@@ -189,11 +189,11 @@ def decorate(axis, ticks):
     axis.spines[["top", "right"]].set_visible(False)
 
 
-def main_figure(results):
+def main_figure(results, path, size):
     """Error against seconds of training motion, one panel per condition."""
     panels = ["load 1", "load 3", "friction doubles", "new region"]
     titles = ["1 kg (the trained load)", "3 kg", "Friction doubles", "New region, 1 kg"]
-    figure, axes = plt.subplots(2, 2, figsize=(8.4, 7.0), dpi=200, sharex=True, sharey=True)
+    figure, axes = plt.subplots(2, 2, figsize=size, dpi=200, sharex=True, sharey=True)
     for axis, condition, title in zip(axes.flat, panels, titles, strict=True):
         for name, (label, color, marker, line) in STYLES.items():
             if name in LEARNED:
@@ -222,13 +222,13 @@ def main_figure(results):
     for axis in axes[1]:
         axis.set_xlabel("Training motion (s)")
     for axis in axes[:, 0]:
-        axis.set_ylabel("Hand position error, RMS (mm)")
+        axis.set_ylabel("Hand error, RMS (mm)")
     handles, labels = axes[0, 0].get_legend_handles_labels()
     figure.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=9)
-    save(figure, "main.png", bottom=0.11)
+    save(figure, path, bottom=0.13)
 
 
-def change_figure():
+def change_figure(path, size):
     """Error over time around the three changes."""
     curves = defaultdict(list)
     with (RESULTS / "change_curves.csv").open() as file:
@@ -237,7 +237,7 @@ def change_figure():
                 key = r["controller"], r["condition"]
                 curves[key].append((float(r["time_s"]), float(r["error_mm"])))
     titles = ["2 kg picked up", "2 kg dropped", "Friction doubles"]
-    figure, axes = plt.subplots(1, 3, figsize=(10, 3.8), dpi=200, sharey=True)
+    figure, axes = plt.subplots(1, 3, figsize=size, dpi=200, sharey=True)
     for axis, condition, title in zip(axes, CHANGES, titles, strict=True):
         for name in ["computed_torque", "adaptive", "observer", "residual", "online"]:
             label, color, *_ = STYLES[name]
@@ -248,23 +248,29 @@ def change_figure():
         decorate(axis, [0.1, 0.3, 1, 3, 10])
         axis.set_xlabel("Time (s)")
         axis.set_title(title, fontsize=11)
-    axes[0].set_ylabel("Hand error, running RMS over 0.1 s (mm)")
+    axes[0].set_ylabel("Hand error, RMS over 0.1 s (mm)")
     handles, labels = axes[0].get_legend_handles_labels()
     figure.legend(handles, labels, loc="lower center", ncol=5, frameon=False, fontsize=9)
-    save(figure, "changes.png", bottom=0.09)
+    save(figure, path, bottom=0.09)
 
 
-def save(figure, name, bottom=0.0):
+def save(figure, path, bottom=0.0):
     figure.tight_layout(rect=(0, bottom, 1, 1))
-    figure.savefig(ROOT / "docs" / "figures" / name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(path)
+    plt.close(figure)
 
 
 def main():
     results = Results(RESULTS / "experiments.csv")
     summary(results)
     hypotheses(results)
-    main_figure(results)
-    change_figure()
+    docs, paper = ROOT / "docs" / "figures", ROOT / "paper" / "figures"
+    main_figure(results, docs / "main.png", (8.4, 7.0))
+    change_figure(docs / "changes.png", (10, 3.8))
+    # Smaller, so that the text stays readable in the report, across both columns.
+    main_figure(results, paper / "main.png", (7.6, 5.6))
+    change_figure(paper / "changes.png", (9.0, 3.0))
     readme_tables(results)
 
 
