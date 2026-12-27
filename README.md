@@ -2,9 +2,7 @@
 
 Learned residual dynamics with an uncertainty gate, compared with classical adaptive control.
 
-A model-based controller tracks well only if its model is right. When a robot arm carries an unknown load, or its friction changes, it is not. This project trains a neural network to predict the missing torque from a few seconds of motion, lets the controller notice when the network is outside what it has seen, and compares the result with well-tuned classical controllers.
-
-**Status:** in progress. The arm, the controllers and the experiments are done. The report is still to come. The question, hypotheses, methods and milestones are in [docs/plan.md](docs/plan.md).
+A model-based controller tracks well only if its model is right. When a robot arm carries an unknown load, or its friction changes, it is not. This project trains a neural network to predict the missing torque from a few seconds of motion, lets the controller notice when the network is outside what it has seen, and compares the result with well-tuned classical controllers. Everything is simulated.
 
 ## Main result
 
@@ -50,6 +48,19 @@ They were written before any experiment. The rules for judging them were added t
 
 A load picked up or dropped makes a short spike of error in the fast adaptive controllers. On average all controllers are back near their own level for the new condition within 0.25 s. That level differs a lot between them.
 
+## How it works
+
+The arm has seven joints and is close to a Franka Panda in layout, masses and torque limits. It is simulated in MuJoCo with torque control at 500 Hz. Controllers know a nominal model; the true arm differs from it as described above and in [the plan](docs/plan.md).
+
+- **Computed torque** turns the wanted acceleration plus feedback into torques with the nominal model. All controllers use the same feedback gains. PD with gravity compensation is the simpler reference.
+- **Load estimation** fits the mass and centre of mass of the load by recursive least squares while the arm moves. It does not model friction.
+- **Disturbance observer** keeps a running estimate of the missing torque on each joint. It learns nothing.
+- **Residual network:** an ensemble of five small networks predicts the missing torque from joint position, velocity and wanted acceleration.
+- **Gated residual** shrinks that correction when the five networks disagree.
+- **Online last layer** keeps the hidden layers of one network and updates the last layer by Bayesian linear regression with forgetting. A control does the same with untrained features.
+
+All settings were chosen on training or development motions. Each learned controller is trained with ten seeds and every cell is tested on 20 motions.
+
 ## Time per control step
 
 One core of an Intel Xeon at 2.1 GHz; the control period is 2000 µs ([results/speed.json](results/speed.json)).
@@ -68,7 +79,7 @@ The hand follows a figure eight while holding 3 kg that the controller does not 
 Python 3.10 or newer.
 
 ```
-pip install -e ".[test,figures]"
+pip install -e ".[test,figures,report]"
 pytest
 python scripts/tune.py        # gain and estimator, on development motions (about 10 minutes on 4 cores)
 python scripts/tune_learned.py     # network, gate and online update (about 15 minutes)
@@ -77,6 +88,8 @@ python scripts/experiments.py      # all experiments (about 1 hour on 4 cores), 
 python scripts/analyze.py          # statistics, hypothesis checks, figures and the main table
 python scripts/benchmark.py   # time per control step
 MUJOCO_GL=egl python scripts/animate.py   # or MUJOCO_GL=osmesa
+python scripts/build_report.py     # paper/report.pdf
+python scripts/check_numbers.py    # numbers in this file and the report against results/
 ```
 
 ## Layout
@@ -93,10 +106,18 @@ MUJOCO_GL=egl python scripts/animate.py   # or MUJOCO_GL=osmesa
 | `residual_arm/data.py` | training data: the torque that the nominal model misses |
 | `residual_arm/network.py` | ensemble of five small networks in NumPy |
 | `residual_arm/learned.py` | residual, gated residual, online last layer, disturbance observer |
+| `scripts/` | tuning, experiments, analysis, figures and checks |
+| `results/` | settings and raw results as CSV and JSON |
+| `paper/` | the report and its figures |
+| `docs/` | plan, lab log, references and the figures of this file |
 
 ## Limits
 
 Simulation only. The arm is close to a Franka Panda in layout, masses and torque limits, but it is not a validated model of that robot. The load is rigid and contacts are not simulated. The delay is short and the noise small, which favours fast estimators such as the disturbance observer; longer delays and more noise were not tested. The faster motions pass the Panda's joint velocity limits in places, which the simulation does not enforce. The new region lies outside the training motions and its motions have half the swing.
+
+## Report
+
+Question, related work, method, results with intervals, the hypotheses and limits are in the four-page [report](paper/report.pdf).
 
 ## License
 
