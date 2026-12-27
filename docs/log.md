@@ -97,3 +97,22 @@
 
 - Report and final README (milestone 4), including a script that checks the numbers against the result files.
 - Robustness to longer delay and more noise is not part of the plan and was not run.
+
+## 2026-12-27: milestone 4, report and README
+
+**Done**
+
+- `paper/report.typ` and `paper/report.pdf`: four pages in two columns, author Ahmed Shaaban. `scripts/build_report.py` builds it. Its tables are read from `results/`.
+- `scripts/analyze.py` also writes larger-lettered copies of the two figures to `paper/figures/`. The axis labels of the README figures are slightly shorter; the data did not change.
+- `scripts/check_numbers.py` checks the numbers written in the README and the report against the result files and settings, and some of the comparisons stated in words. A test runs it.
+- README in the order of the working rules; status line removed.
+
+**Checks of earlier work**
+
+- `analyze.py` rewrote the summary, the hypothesis checks and the figures without any change.
+- Rerun of 2,850 of the 44,940 runs (classical controllers, 20 s seed 0, 160 s seed 3, untrained features seed 5): hand RMS error equal to the stored one within 0.001 mm in all.
+- Not rerun: the other runs, the tuning, the timing. The animation was not rendered again, since this machine has no OpenGL.
+
+**Open**
+
+- Nothing from the plan. Longer delays, more noise and training across several loads would be the next questions; none was run.

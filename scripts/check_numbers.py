@@ -8,7 +8,15 @@ because Typst reads them from results/ when it builds the PDF.
 """
 
 # isort: off
-from common import DURATION, RESULTS, ROOT, TEST_SEEDS, TRAINING_DURATION, VALIDATION_SEEDS
+from common import (
+    DURATION,
+    RESULTS,
+    ROOT,
+    TEST_SEEDS,
+    TRAINING_DURATION,
+    VALIDATION_SEEDS,
+    loaded_arm,
+)
 
 # isort: on
 import csv
@@ -109,6 +117,19 @@ def statements():
     recovery = [float(r["recovery_s"]) for r in SUMMARY.values()
                 if r["condition"] in CHANGES and r["seconds"] in ("", "20")]
     require(max(recovery) <= 0.25)
+    for controller in ("adaptive", "observer", "online"):
+        for change in ("picked up", "dropped"):
+            seconds = value(controller, change, key="recovery_s")
+            if (controller, change) == ("adaptive", "dropped"):
+                require(seconds < 0.15)
+            else:
+                require(0.15 <= seconds <= 0.25)  # "about 0.2 s"
+    require(all(beats("online", "observer", c, 160) for c in ("load 1", "load 2")))
+    require(all(96 <= gate_kept(c) <= 97 for c in every_load))  # "about 97 %"
+    require([CHANGES[c][:2] for c in CHANGES] == [(0.0, 2.0), (2.0, 0.0), (1.0, 1.0)])
+    centres = np.array([loaded_arm(1.0, seed).load_com for seed in range(2000)])
+    require(np.allclose(centres.min(axis=0), [-0.05, -0.05, -0.03], atol=1e-3))
+    require(np.allclose(centres.max(axis=0), [0.05, 0.05, 0.08], atol=1e-3))
 
 
 def gate_kept(condition):
