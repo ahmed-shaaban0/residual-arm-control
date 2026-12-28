@@ -1,0 +1,59 @@
+# Research plan, part 2: when is learning worth it?
+
+The first part ([plan.md](plan.md)) ended with an awkward result. A disturbance observer, which learns nothing, was as good as or better than the learned controllers in most conditions. This part asks why, and looks for the conditions where that changes.
+
+## What the first part left open
+
+- The delay was short (4 ms) and the noise small, which favours a fast estimator. Longer delays and more noise were not tested.
+- The networks saw one load only, so they could not learn how the missing torque changes with the load.
+- Contacts were not simulated. An observer takes every missing torque for a model error, also a push from outside.
+- One arm with rigid joints.
+
+## Questions and hypotheses
+
+Written on 28 December 2026, after the results of the first part and before any experiment of this one. A hypothesis that turns out wrong is reported as wrong.
+
+- **H4, delay and noise.** The observer wins only while its information is fresh. There is a boundary in delay and noise beyond which a learned residual combined with the observer has a lower error than the observer alone, both tuned again for each cell.
+- **H5, learning across loads.** Features trained on many loads, with only the last layer updated online, beat the observer by at least 10 % at every load, also at loads outside the training range. Training on one load is what held the learned controllers back.
+- **H6, contact.** With an unknown load in the hand, a push of 10 to 40 N is detected earlier, or missed less often at the same rate of false alarms, when a learned model explains the ordinary torque first. The observer alone cannot tell a push from a load.
+- **H7, one controller for everything.** A set of estimators, weighted online by how well each predicted the last measurements, is never more than 10 % worse than the best single controller in any condition, and nobody has to know the condition in advance.
+- **H8, another arm.** The order of the controllers stays the same on a second arm with other masses and lengths, and with elastic joints.
+
+## Methods
+
+**Map of delay and noise (H4).** Actuator delay of 2, 4, 8, 12 and 20 ms, sensor noise of 1, 3, 10 and 30 times the present level, load 1 and 2 kg. In every cell the feedback bandwidth and the gain or memory of each estimator are tuned again on development motions, with the same number of trials for every controller. Report the map, the boundary, and where every controller becomes unstable. Add a version of the observer that uses the torque that was really applied after the delay, because an observer that ignores a known delay would be a weak baseline.
+
+**Learning across loads (H5).** Training motion with loads drawn from 0 to 2 kg and random centres of mass, and with friction scales. Two ways to train features for a fast last layer:
+
+1. an outer loop over loads, where the last layer is solved in closed form on a short window of one load and the features are trained on the error in the next window (the idea of Harrison et al., 2018, and of O'Connell et al., 2022, in a simple form),
+2. ordinary training on all loads together, as a control.
+
+A third candidate has physics built in: the regressor of the load's ten inertial parameters plus learned features for the rest. Tests at 0 to 4 kg, with the same total seconds of training motion as in the first part.
+
+**Contact (H6).** Pushes on the hand and on the forearm, 10 to 40 N, 0.05 to 0.5 s long, from random directions, during motion with an unknown load. Detectors: threshold on the momentum observer (De Luca and Mattone, 2005), on the disturbance observer, on the residual after load estimation, and on the residual after the learned model. Each threshold is set on development motions for one false alarm in ten minutes. Metrics: share of pushes found, delay, and the peak contact force on a stiff obstacle when the arm reacts by stopping or by yielding.
+
+**One controller for everything (H7).** Computed torque, load estimation, observer and learned model as experts. The weights come from the likelihood of the last torque prediction errors, with forgetting (Narendra and Balakrishnan, 1997, for the idea). The forgetting factor is tuned on development motions.
+
+**Another arm (H8).** KUKA LBR iiwa 14 from MuJoCo Menagerie (`https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/<commit>/kuka_iiwa_14/`), with its licence, at a fixed commit, collision and visual meshes not needed. Elastic joints on the first arm after Spong (1987), with stiffness values given with their source or as a range.
+
+## Evaluation
+
+- Same metrics, test motions and intervals as in the first part: hand position error in mm, 20 test motions, ten training seeds, 95 % bootstrap intervals paired by motion.
+- Settings come from development motions only. Test motions are used once, at the end of a milestone.
+- **Judging H4:** supported if there is a connected region of the map where the interval of combined minus observer lies below zero for both loads. **H5:** supported if the interval of the relative gain lies above 10 % at every load, partly if above zero at most loads. **H6:** the learned detector against the best of the others, by the share of pushes found at equal false alarms, and by the delay. **H7:** the largest relative loss over all conditions, with its interval. **H8:** rank correlation of the controllers between the arms, and every reversal named.
+
+## Milestones
+
+- [ ] **5. The map of delay and noise.** Simulation options, retuning per cell, observer that knows the delay, combined controller, tests, map figure, first answer to H4.
+- [ ] **6. Learning across loads.** Training over loads, the two ways to train and the physics-based candidate, tests, results against the observer, first answer to H5.
+- [ ] **7. Contact.** Pushes, detectors, reactions, tests, detection curves, an animation of one push, first answer to H6.
+- [ ] **8. One controller, two arms.** Weighted experts, the second arm, elastic joints, tests, first answers to H7 and H8.
+- [ ] **9. Final runs and second report.** All open cells with ten seeds, statistics, a six-page report `paper/report2.typ` and `paper/report2.pdf`, README with both parts, every number checked against the result files.
+
+## Working rules
+
+The rules of [plan.md](plan.md) stay in force. Added after the first part:
+
+- `scripts/repeat_rows.py` draws stored result rows at random, computes them again in a fresh process and compares them. It is run before a result is reported, and its outcome goes into the log.
+- No function changes a setting that another run can see. Settings are passed as arguments.
+- New results get their own files (`results/part2/`). The files of the first part are not overwritten.
