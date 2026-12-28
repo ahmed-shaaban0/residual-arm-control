@@ -60,6 +60,7 @@ TEST_LOADS = [1.0, 2.0]
 TRAINING_SEEDS = range(10)
 SECONDS = 160  # training motion of the learned controllers
 SHORT_SECONDS = 20  # also tested for the combinations, with the settings for 160 s
+SHORT_SEEDS = range(3)
 
 SCREENING, REFINING = 36, 40  # random trials, then trials near the best one so far
 SPREAD = (0.15, 0.02)  # of those, at the start and at the end
@@ -380,8 +381,8 @@ def test_job(job):
 
 def test():
     jobs = [(*cell, None, 0) for cell in CELLS]
-    learned = itertools.product((SECONDS, SHORT_SECONDS), TRAINING_SEEDS, CELLS)
-    jobs += [(*cell, seed, seconds) for seconds, seed, cell in learned]
+    for seconds, seeds in ((SECONDS, TRAINING_SEEDS), (SHORT_SECONDS, SHORT_SEEDS)):
+        jobs += [(*cell, seed, seconds) for seed in seeds for cell in CELLS]
     write_csv(PART2 / "delay_noise.csv", [r for rows in parallel(test_job, jobs) for r in rows])
 
 

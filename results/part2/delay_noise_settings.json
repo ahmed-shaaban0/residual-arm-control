@@ -1,0 +1,1162 @@
+{
+ "2 ms, noise x1": {
+  "computed_torque": {
+   "bandwidth": 90.93,
+   "development_mm": 0.4894
+  },
+  "adaptive": {
+   "bandwidth": 85.26,
+   "memory": 0.04464,
+   "noise": 0.7718,
+   "window": 10,
+   "knows_delay": true,
+   "development_mm": 0.1094
+  },
+  "observer": {
+   "bandwidth": 81.55,
+   "memory": 0.05001,
+   "prior": 0.0151,
+   "window": 5,
+   "development_mm": 0.0661
+  },
+  "observer_delay": {
+   "bandwidth": 89.02,
+   "memory": 0.0369,
+   "prior": 0.002029,
+   "window": 10,
+   "development_mm": 0.0657
+  },
+  "residual": {
+   "bandwidth": 90.39,
+   "data_window": 20,
+   "development_mm": 0.1811
+  },
+  "combined": {
+   "bandwidth": 85.26,
+   "memory": 0.04464,
+   "prior": 0.01412,
+   "window": 10,
+   "data_window": 50,
+   "development_mm": 0.0578
+  },
+  "combined_delay": {
+   "bandwidth": 85.74,
+   "memory": 0.04326,
+   "prior": 0.04356,
+   "window": 10,
+   "data_window": 50,
+   "development_mm": 0.0572
+  },
+  "online": {
+   "bandwidth": 82.23,
+   "memory": 0.01469,
+   "prior": 0.1402,
+   "window": 20,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 0.0626
+  }
+ },
+ "2 ms, noise x3": {
+  "computed_torque": {
+   "bandwidth": 90.93,
+   "development_mm": 0.4984
+  },
+  "adaptive": {
+   "bandwidth": 76.37,
+   "memory": 0.07302,
+   "noise": 0.9401,
+   "window": 10,
+   "knows_delay": true,
+   "development_mm": 0.176
+  },
+  "observer": {
+   "bandwidth": 76.0,
+   "memory": 0.06727,
+   "prior": 0.03154,
+   "window": 5,
+   "development_mm": 0.1388
+  },
+  "observer_delay": {
+   "bandwidth": 76.49,
+   "memory": 0.06461,
+   "prior": 0.06961,
+   "window": 5,
+   "development_mm": 0.1381
+  },
+  "residual": {
+   "bandwidth": 87.85,
+   "data_window": 20,
+   "development_mm": 0.2201
+  },
+  "combined": {
+   "bandwidth": 75.86,
+   "memory": 0.08155,
+   "prior": 0.04864,
+   "window": 10,
+   "data_window": 50,
+   "development_mm": 0.1296
+  },
+  "combined_delay": {
+   "bandwidth": 76.37,
+   "memory": 0.07302,
+   "prior": 0.04227,
+   "window": 10,
+   "data_window": 100,
+   "development_mm": 0.1291
+  },
+  "online": {
+   "bandwidth": 75.77,
+   "memory": 0.0219,
+   "prior": 0.3634,
+   "window": 20,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 0.1343
+  }
+ },
+ "2 ms, noise x10": {
+  "computed_torque": {
+   "bandwidth": 86.9,
+   "development_mm": 0.6483
+  },
+  "adaptive": {
+   "bandwidth": 65.36,
+   "memory": 0.2139,
+   "noise": 0.8103,
+   "window": 40,
+   "knows_delay": false,
+   "development_mm": 0.4239
+  },
+  "observer": {
+   "bandwidth": 69.86,
+   "memory": 0.1082,
+   "prior": 0.003599,
+   "window": 20,
+   "development_mm": 0.394
+  },
+  "observer_delay": {
+   "bandwidth": 69.86,
+   "memory": 0.1082,
+   "prior": 0.003599,
+   "window": 20,
+   "development_mm": 0.3923
+  },
+  "residual": {
+   "bandwidth": 79.06,
+   "data_window": 50,
+   "development_mm": 0.4426
+  },
+  "combined": {
+   "bandwidth": 67.13,
+   "memory": 0.1602,
+   "prior": 0.05374,
+   "window": 20,
+   "data_window": 50,
+   "development_mm": 0.3784
+  },
+  "combined_delay": {
+   "bandwidth": 67.13,
+   "memory": 0.1602,
+   "prior": 0.05374,
+   "window": 20,
+   "data_window": 50,
+   "development_mm": 0.3771
+  },
+  "online": {
+   "bandwidth": 65.51,
+   "memory": 0.06927,
+   "prior": 0.01415,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 0.3759
+  }
+ },
+ "2 ms, noise x30": {
+  "computed_torque": {
+   "bandwidth": 50.79,
+   "development_mm": 1.9055
+  },
+  "adaptive": {
+   "bandwidth": 39.79,
+   "memory": 0.1532,
+   "noise": 0.3838,
+   "window": 40,
+   "knows_delay": false,
+   "development_mm": 1.4459
+  },
+  "observer": {
+   "bandwidth": 49.8,
+   "memory": 0.122,
+   "prior": 0.1218,
+   "window": 20,
+   "development_mm": 1.2135
+  },
+  "observer_delay": {
+   "bandwidth": 49.8,
+   "memory": 0.122,
+   "prior": 0.1218,
+   "window": 20,
+   "development_mm": 1.2169
+  },
+  "residual": {
+   "bandwidth": 51.19,
+   "data_window": 100,
+   "development_mm": 1.2526
+  },
+  "combined": {
+   "bandwidth": 50.88,
+   "memory": 0.08395,
+   "prior": 0.9755,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 1.1633
+  },
+  "combined_delay": {
+   "bandwidth": 50.88,
+   "memory": 0.08395,
+   "prior": 0.9755,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 1.1678
+  },
+  "online": {
+   "bandwidth": 50.88,
+   "memory": 0.08395,
+   "prior": 0.9755,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 1.1323
+  }
+ },
+ "4 ms, noise x1": {
+  "computed_torque": {
+   "bandwidth": 71.31,
+   "development_mm": 0.7927
+  },
+  "adaptive": {
+   "bandwidth": 64.12,
+   "memory": 0.08679,
+   "noise": 1.691,
+   "window": 10,
+   "knows_delay": true,
+   "development_mm": 0.1781
+  },
+  "observer": {
+   "bandwidth": 67.7,
+   "memory": 0.03239,
+   "prior": 0.001175,
+   "window": 10,
+   "development_mm": 0.0918
+  },
+  "observer_delay": {
+   "bandwidth": 65.28,
+   "memory": 0.04245,
+   "prior": 0.001,
+   "window": 5,
+   "development_mm": 0.0923
+  },
+  "residual": {
+   "bandwidth": 71.31,
+   "data_window": 50,
+   "development_mm": 0.2857
+  },
+  "combined": {
+   "bandwidth": 67.7,
+   "memory": 0.03239,
+   "prior": 0.001175,
+   "window": 10,
+   "data_window": 10,
+   "development_mm": 0.0756
+  },
+  "combined_delay": {
+   "bandwidth": 67.7,
+   "memory": 0.03239,
+   "prior": 0.001175,
+   "window": 10,
+   "data_window": 10,
+   "development_mm": 0.0742
+  },
+  "online": {
+   "bandwidth": 68.37,
+   "memory": 0.0191,
+   "prior": 0.002863,
+   "window": 20,
+   "data_window": 100,
+   "knows_delay": false,
+   "development_mm": 0.0824
+  }
+ },
+ "4 ms, noise x3": {
+  "computed_torque": {
+   "bandwidth": 71.31,
+   "development_mm": 0.7991
+  },
+  "adaptive": {
+   "bandwidth": 62.14,
+   "memory": 0.4569,
+   "noise": 0.6211,
+   "window": 40,
+   "knows_delay": false,
+   "development_mm": 0.2546
+  },
+  "observer": {
+   "bandwidth": 65.09,
+   "memory": 0.06471,
+   "prior": 0.02069,
+   "window": 10,
+   "development_mm": 0.1689
+  },
+  "observer_delay": {
+   "bandwidth": 62.7,
+   "memory": 0.0564,
+   "prior": 0.001,
+   "window": 5,
+   "development_mm": 0.1686
+  },
+  "residual": {
+   "bandwidth": 70.15,
+   "data_window": 50,
+   "development_mm": 0.3143
+  },
+  "combined": {
+   "bandwidth": 64.8,
+   "memory": 0.07419,
+   "prior": 0.02431,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.1527
+  },
+  "combined_delay": {
+   "bandwidth": 64.18,
+   "memory": 0.06482,
+   "prior": 0.001812,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.1512
+  },
+  "online": {
+   "bandwidth": 64.8,
+   "memory": 0.07419,
+   "prior": 0.02431,
+   "window": 20,
+   "data_window": 100,
+   "knows_delay": false,
+   "development_mm": 0.1617
+  }
+ },
+ "4 ms, noise x10": {
+  "computed_torque": {
+   "bandwidth": 70.15,
+   "development_mm": 0.8947
+  },
+  "adaptive": {
+   "bandwidth": 54.24,
+   "memory": 0.51,
+   "noise": 1.2,
+   "window": 40,
+   "knows_delay": true,
+   "development_mm": 0.5054
+  },
+  "observer": {
+   "bandwidth": 61.49,
+   "memory": 0.1017,
+   "prior": 0.003457,
+   "window": 40,
+   "development_mm": 0.4534
+  },
+  "observer_delay": {
+   "bandwidth": 61.87,
+   "memory": 0.0981,
+   "prior": 0.001775,
+   "window": 40,
+   "development_mm": 0.4528
+  },
+  "residual": {
+   "bandwidth": 65.32,
+   "data_window": 100,
+   "development_mm": 0.5244
+  },
+  "combined": {
+   "bandwidth": 59.36,
+   "memory": 0.141,
+   "prior": 0.001262,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 0.4239
+  },
+  "combined_delay": {
+   "bandwidth": 58.5,
+   "memory": 0.1178,
+   "prior": 0.006813,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 0.4208
+  },
+  "online": {
+   "bandwidth": 58.5,
+   "memory": 0.1178,
+   "prior": 0.006813,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": true,
+   "development_mm": 0.4205
+  }
+ },
+ "4 ms, noise x30": {
+  "computed_torque": {
+   "bandwidth": 49.61,
+   "development_mm": 1.993
+  },
+  "adaptive": {
+   "bandwidth": 38.74,
+   "memory": 0.1117,
+   "noise": 0.3505,
+   "window": 40,
+   "knows_delay": false,
+   "development_mm": 1.5502
+  },
+  "observer": {
+   "bandwidth": 49.43,
+   "memory": 0.2141,
+   "prior": 0.4614,
+   "window": 40,
+   "development_mm": 1.2632
+  },
+  "observer_delay": {
+   "bandwidth": 48.92,
+   "memory": 0.1536,
+   "prior": 0.1068,
+   "window": 20,
+   "development_mm": 1.2685
+  },
+  "residual": {
+   "bandwidth": 50.34,
+   "data_window": 100,
+   "development_mm": 1.3019
+  },
+  "combined": {
+   "bandwidth": 50.26,
+   "memory": 0.2647,
+   "prior": 0.2182,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 1.201
+  },
+  "combined_delay": {
+   "bandwidth": 49.43,
+   "memory": 0.2141,
+   "prior": 0.4614,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 1.2005
+  },
+  "online": {
+   "bandwidth": 49.43,
+   "memory": 0.2141,
+   "prior": 0.4614,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 1.1976
+  }
+ },
+ "8 ms, noise x1": {
+  "computed_torque": {
+   "bandwidth": 50.27,
+   "development_mm": 1.5849
+  },
+  "adaptive": {
+   "bandwidth": 46.43,
+   "memory": 0.03381,
+   "noise": 0.6264,
+   "window": 10,
+   "knows_delay": true,
+   "development_mm": 0.3023
+  },
+  "observer": {
+   "bandwidth": 42.5,
+   "memory": 0.04793,
+   "prior": 0.02999,
+   "window": 10,
+   "development_mm": 0.2066
+  },
+  "observer_delay": {
+   "bandwidth": 47.3,
+   "memory": 0.03632,
+   "prior": 0.001267,
+   "window": 10,
+   "development_mm": 0.1827
+  },
+  "residual": {
+   "bandwidth": 50.37,
+   "data_window": 20,
+   "development_mm": 0.5628
+  },
+  "combined": {
+   "bandwidth": 43.39,
+   "memory": 0.05442,
+   "prior": 0.02667,
+   "window": 10,
+   "data_window": 50,
+   "development_mm": 0.1445
+  },
+  "combined_delay": {
+   "bandwidth": 47.3,
+   "memory": 0.03632,
+   "prior": 0.001267,
+   "window": 10,
+   "data_window": 10,
+   "development_mm": 0.1304
+  },
+  "online": {
+   "bandwidth": 50.37,
+   "memory": 0.02185,
+   "prior": 0.4377,
+   "window": 20,
+   "data_window": 20,
+   "knows_delay": true,
+   "development_mm": 0.1375
+  }
+ },
+ "8 ms, noise x3": {
+  "computed_torque": {
+   "bandwidth": 50.27,
+   "development_mm": 1.5901
+  },
+  "adaptive": {
+   "bandwidth": 42.72,
+   "memory": 0.06782,
+   "noise": 0.3141,
+   "window": 10,
+   "knows_delay": false,
+   "development_mm": 0.4354
+  },
+  "observer": {
+   "bandwidth": 48.81,
+   "memory": 0.05411,
+   "prior": 0.007777,
+   "window": 20,
+   "development_mm": 0.2678
+  },
+  "observer_delay": {
+   "bandwidth": 46.83,
+   "memory": 0.05546,
+   "prior": 0.005385,
+   "window": 10,
+   "development_mm": 0.2615
+  },
+  "residual": {
+   "bandwidth": 50.27,
+   "data_window": 50,
+   "development_mm": 0.581
+  },
+  "combined": {
+   "bandwidth": 42.72,
+   "memory": 0.06782,
+   "prior": 0.06514,
+   "window": 10,
+   "data_window": 50,
+   "development_mm": 0.2267
+  },
+  "combined_delay": {
+   "bandwidth": 48.81,
+   "memory": 0.05411,
+   "prior": 0.007777,
+   "window": 20,
+   "data_window": 10,
+   "development_mm": 0.22
+  },
+  "online": {
+   "bandwidth": 47.76,
+   "memory": 0.05287,
+   "prior": 1.474,
+   "window": 20,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 0.2263
+  }
+ },
+ "8 ms, noise x10": {
+  "computed_torque": {
+   "bandwidth": 49.45,
+   "development_mm": 1.6921
+  },
+  "adaptive": {
+   "bandwidth": 41.47,
+   "memory": 0.1945,
+   "noise": 0.8157,
+   "window": 40,
+   "knows_delay": true,
+   "development_mm": 0.684
+  },
+  "observer": {
+   "bandwidth": 46.42,
+   "memory": 0.1111,
+   "prior": 0.05895,
+   "window": 20,
+   "development_mm": 0.5829
+  },
+  "observer_delay": {
+   "bandwidth": 46.42,
+   "memory": 0.1111,
+   "prior": 0.05895,
+   "window": 20,
+   "development_mm": 0.5834
+  },
+  "residual": {
+   "bandwidth": 48.75,
+   "data_window": 100,
+   "development_mm": 0.7587
+  },
+  "combined": {
+   "bandwidth": 44.71,
+   "memory": 0.1208,
+   "prior": 0.03249,
+   "window": 40,
+   "data_window": 50,
+   "development_mm": 0.5328
+  },
+  "combined_delay": {
+   "bandwidth": 44.71,
+   "memory": 0.1208,
+   "prior": 0.03249,
+   "window": 40,
+   "data_window": 50,
+   "development_mm": 0.5224
+  },
+  "online": {
+   "bandwidth": 45.0,
+   "memory": 0.2036,
+   "prior": 0.2588,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": true,
+   "development_mm": 0.5184
+  }
+ },
+ "8 ms, noise x30": {
+  "computed_torque": {
+   "bandwidth": 45.86,
+   "development_mm": 2.2919
+  },
+  "adaptive": {
+   "bandwidth": 37.83,
+   "memory": 0.5138,
+   "noise": 1.76,
+   "window": 40,
+   "knows_delay": false,
+   "development_mm": 1.6461
+  },
+  "observer": {
+   "bandwidth": 42.67,
+   "memory": 0.198,
+   "prior": 0.1157,
+   "window": 40,
+   "development_mm": 1.4967
+  },
+  "observer_delay": {
+   "bandwidth": 42.67,
+   "memory": 0.198,
+   "prior": 0.1157,
+   "window": 40,
+   "development_mm": 1.4847
+  },
+  "residual": {
+   "bandwidth": 43.95,
+   "data_window": 100,
+   "development_mm": 1.5529
+  },
+  "combined": {
+   "bandwidth": 41.18,
+   "memory": 0.3409,
+   "prior": 0.592,
+   "window": 40,
+   "data_window": 50,
+   "development_mm": 1.4109
+  },
+  "combined_delay": {
+   "bandwidth": 41.18,
+   "memory": 0.3409,
+   "prior": 0.592,
+   "window": 40,
+   "data_window": 50,
+   "development_mm": 1.3967
+  },
+  "online": {
+   "bandwidth": 39.86,
+   "memory": 0.2743,
+   "prior": 1.375,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 1.3944
+  }
+ },
+ "12 ms, noise x1": {
+  "computed_torque": {
+   "bandwidth": 38.82,
+   "development_mm": 2.6403
+  },
+  "adaptive": {
+   "bandwidth": 36.21,
+   "memory": 0.2049,
+   "noise": 0.2434,
+   "window": 20,
+   "knows_delay": false,
+   "development_mm": 0.5064
+  },
+  "observer": {
+   "bandwidth": 35.68,
+   "memory": 0.02836,
+   "prior": 0.01804,
+   "window": 20,
+   "development_mm": 0.349
+  },
+  "observer_delay": {
+   "bandwidth": 27.21,
+   "memory": 0.005206,
+   "prior": 0.004357,
+   "window": 5,
+   "development_mm": 0.3374
+  },
+  "residual": {
+   "bandwidth": 38.82,
+   "data_window": 100,
+   "development_mm": 0.9379
+  },
+  "combined": {
+   "bandwidth": 36.67,
+   "memory": 0.04225,
+   "prior": 0.0297,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.2259
+  },
+  "combined_delay": {
+   "bandwidth": 36.67,
+   "memory": 0.04225,
+   "prior": 0.0297,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.2421
+  },
+  "online": {
+   "bandwidth": 38.27,
+   "memory": 0.03284,
+   "prior": 0.01407,
+   "window": 40,
+   "data_window": 100,
+   "knows_delay": false,
+   "development_mm": 0.2547
+  }
+ },
+ "12 ms, noise x3": {
+  "computed_torque": {
+   "bandwidth": 38.82,
+   "development_mm": 2.6443
+  },
+  "adaptive": {
+   "bandwidth": 34.98,
+   "memory": 0.2315,
+   "noise": 0.5382,
+   "window": 20,
+   "knows_delay": false,
+   "development_mm": 0.565
+  },
+  "observer": {
+   "bandwidth": 36.05,
+   "memory": 0.06474,
+   "prior": 0.003983,
+   "window": 20,
+   "development_mm": 0.4357
+  },
+  "observer_delay": {
+   "bandwidth": 37.02,
+   "memory": 0.05249,
+   "prior": 0.05995,
+   "window": 20,
+   "development_mm": 0.4581
+  },
+  "residual": {
+   "bandwidth": 38.82,
+   "data_window": 100,
+   "development_mm": 0.9508
+  },
+  "combined": {
+   "bandwidth": 36.51,
+   "memory": 0.08682,
+   "prior": 0.05718,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.3236
+  },
+  "combined_delay": {
+   "bandwidth": 37.02,
+   "memory": 0.05249,
+   "prior": 0.05995,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.3182
+  },
+  "online": {
+   "bandwidth": 35.35,
+   "memory": 0.1004,
+   "prior": 0.02878,
+   "window": 20,
+   "data_window": 100,
+   "knows_delay": false,
+   "development_mm": 0.4095
+  }
+ },
+ "12 ms, noise x10": {
+  "computed_torque": {
+   "bandwidth": 38.82,
+   "development_mm": 2.6871
+  },
+  "adaptive": {
+   "bandwidth": 33.79,
+   "memory": 0.1397,
+   "noise": 0.8298,
+   "window": 40,
+   "knows_delay": false,
+   "development_mm": 0.9156
+  },
+  "observer": {
+   "bandwidth": 36.01,
+   "memory": 0.1188,
+   "prior": 0.1247,
+   "window": 20,
+   "development_mm": 0.7968
+  },
+  "observer_delay": {
+   "bandwidth": 36.52,
+   "memory": 0.08925,
+   "prior": 0.06356,
+   "window": 20,
+   "development_mm": 0.7879
+  },
+  "residual": {
+   "bandwidth": 38.28,
+   "data_window": 100,
+   "development_mm": 1.1047
+  },
+  "combined": {
+   "bandwidth": 36.01,
+   "memory": 0.1188,
+   "prior": 0.1247,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.6937
+  },
+  "combined_delay": {
+   "bandwidth": 36.01,
+   "memory": 0.1188,
+   "prior": 0.1247,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 0.6643
+  },
+  "online": {
+   "bandwidth": 34.64,
+   "memory": 0.09628,
+   "prior": 0.01541,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 0.683
+  }
+ },
+ "12 ms, noise x30": {
+  "computed_torque": {
+   "bandwidth": 37.81,
+   "development_mm": 3.1412
+  },
+  "adaptive": {
+   "bandwidth": 32.48,
+   "memory": 1.588,
+   "noise": 0.2153,
+   "window": 40,
+   "knows_delay": false,
+   "development_mm": 2.037
+  },
+  "observer": {
+   "bandwidth": 33.66,
+   "memory": 0.2816,
+   "prior": 1.008,
+   "window": 20,
+   "development_mm": 1.8659
+  },
+  "observer_delay": {
+   "bandwidth": 33.64,
+   "memory": 0.1735,
+   "prior": 1.125,
+   "window": 5,
+   "development_mm": 1.8535
+  },
+  "residual": {
+   "bandwidth": 36.21,
+   "data_window": 100,
+   "development_mm": 1.922
+  },
+  "combined": {
+   "bandwidth": 32.77,
+   "memory": 0.2428,
+   "prior": 1.265,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 1.703
+  },
+  "combined_delay": {
+   "bandwidth": 33.66,
+   "memory": 0.2816,
+   "prior": 1.008,
+   "window": 20,
+   "data_window": 20,
+   "development_mm": 1.6708
+  },
+  "online": {
+   "bandwidth": 32.77,
+   "memory": 0.2428,
+   "prior": 1.265,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": false,
+   "development_mm": 1.6208
+  }
+ },
+ "20 ms, noise x1": {
+  "computed_torque": {
+   "bandwidth": 27.26,
+   "development_mm": 5.2878
+  },
+  "adaptive": {
+   "bandwidth": 24.88,
+   "memory": 1.424,
+   "noise": 0.2147,
+   "window": 40,
+   "knows_delay": true,
+   "development_mm": 1.3428
+  },
+  "observer": {
+   "bandwidth": 28.56,
+   "memory": 0.04606,
+   "prior": 0.002612,
+   "window": 40,
+   "development_mm": 0.8076
+  },
+  "observer_delay": {
+   "bandwidth": 17.46,
+   "memory": 0.005,
+   "prior": 0.001203,
+   "window": 5,
+   "development_mm": 0.7595
+  },
+  "residual": {
+   "bandwidth": 27.52,
+   "data_window": 50,
+   "development_mm": 1.8344
+  },
+  "combined": {
+   "bandwidth": 28.65,
+   "memory": 0.08997,
+   "prior": 0.001,
+   "window": 40,
+   "data_window": 50,
+   "development_mm": 0.5297
+  },
+  "combined_delay": {
+   "bandwidth": 17.46,
+   "memory": 0.005,
+   "prior": 0.001203,
+   "window": 5,
+   "data_window": 20,
+   "development_mm": 0.5048
+  },
+  "online": {
+   "bandwidth": 25.79,
+   "memory": 0.2513,
+   "prior": 0.04972,
+   "window": 20,
+   "data_window": 100,
+   "knows_delay": true,
+   "development_mm": 0.6165
+  }
+ },
+ "20 ms, noise x3": {
+  "computed_torque": {
+   "bandwidth": 26.97,
+   "development_mm": 5.402
+  },
+  "adaptive": {
+   "bandwidth": 24.74,
+   "memory": 1.155,
+   "noise": 0.1563,
+   "window": 40,
+   "knows_delay": true,
+   "development_mm": 1.3698
+  },
+  "observer": {
+   "bandwidth": 28.24,
+   "memory": 0.0557,
+   "prior": 0.005055,
+   "window": 40,
+   "development_mm": 0.8852
+  },
+  "observer_delay": {
+   "bandwidth": 20.65,
+   "memory": 0.006854,
+   "prior": 0.00859,
+   "window": 10,
+   "development_mm": 0.9462
+  },
+  "residual": {
+   "bandwidth": 27.36,
+   "data_window": 50,
+   "development_mm": 1.8806
+  },
+  "combined": {
+   "bandwidth": 27.67,
+   "memory": 0.1351,
+   "prior": 0.01077,
+   "window": 40,
+   "data_window": 100,
+   "development_mm": 0.6575
+  },
+  "combined_delay": {
+   "bandwidth": 26.74,
+   "memory": 0.1063,
+   "prior": 0.2679,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 0.7598
+  },
+  "online": {
+   "bandwidth": 26.74,
+   "memory": 0.1063,
+   "prior": 0.2679,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": true,
+   "development_mm": 0.6693
+  }
+ },
+ "20 ms, noise x10": {
+  "computed_torque": {
+   "bandwidth": 26.54,
+   "development_mm": 5.6122
+  },
+  "adaptive": {
+   "bandwidth": 24.14,
+   "memory": 1.416,
+   "noise": 0.1909,
+   "window": 40,
+   "knows_delay": true,
+   "development_mm": 1.6018
+  },
+  "observer": {
+   "bandwidth": 27.14,
+   "memory": 0.09962,
+   "prior": 0.014,
+   "window": 40,
+   "development_mm": 1.3202
+  },
+  "observer_delay": {
+   "bandwidth": 25.47,
+   "memory": 0.1304,
+   "prior": 0.007572,
+   "window": 20,
+   "development_mm": 1.373
+  },
+  "residual": {
+   "bandwidth": 26.97,
+   "data_window": 100,
+   "development_mm": 2.0625
+  },
+  "combined": {
+   "bandwidth": 24.47,
+   "memory": 0.2045,
+   "prior": 0.0814,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 1.0991
+  },
+  "combined_delay": {
+   "bandwidth": 25.47,
+   "memory": 0.1304,
+   "prior": 0.007572,
+   "window": 20,
+   "data_window": 100,
+   "development_mm": 1.0315
+  },
+  "online": {
+   "bandwidth": 26.3,
+   "memory": 0.1989,
+   "prior": 0.2879,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": true,
+   "development_mm": 1.0315
+  }
+ },
+ "20 ms, noise x30": {
+  "computed_torque": {
+   "bandwidth": 26.39,
+   "development_mm": 5.927
+  },
+  "adaptive": {
+   "bandwidth": 23.02,
+   "memory": 2.0,
+   "noise": 2.335,
+   "window": 40,
+   "knows_delay": true,
+   "development_mm": 2.9648
+  },
+  "observer": {
+   "bandwidth": 25.26,
+   "memory": 0.1748,
+   "prior": 0.001855,
+   "window": 40,
+   "development_mm": 2.5867
+  },
+  "observer_delay": {
+   "bandwidth": 25.26,
+   "memory": 0.1748,
+   "prior": 0.001855,
+   "window": 40,
+   "development_mm": 2.5351
+  },
+  "residual": {
+   "bandwidth": 25.99,
+   "data_window": 100,
+   "development_mm": 2.9637
+  },
+  "combined": {
+   "bandwidth": 24.49,
+   "memory": 0.4083,
+   "prior": 0.03109,
+   "window": 40,
+   "data_window": 100,
+   "development_mm": 2.3152
+  },
+  "combined_delay": {
+   "bandwidth": 24.81,
+   "memory": 0.2147,
+   "prior": 0.3506,
+   "window": 40,
+   "data_window": 20,
+   "development_mm": 2.2287
+  },
+  "online": {
+   "bandwidth": 24.81,
+   "memory": 0.2147,
+   "prior": 0.3506,
+   "window": 40,
+   "data_window": 20,
+   "knows_delay": true,
+   "development_mm": 2.1982
+  }
+ }
+}
