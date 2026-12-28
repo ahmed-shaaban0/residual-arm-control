@@ -88,6 +88,12 @@ class Ensemble:
         disagreement = np.sqrt(np.mean((out - mean) ** 2, axis=(0, 2)))
         return self.y_mean + self.y_std * mean, disagreement
 
+    def mean(self, x):
+        """Mean torque for one input, the same as predict() gives but faster."""
+        hidden = self.normalise(x)[None, None]
+        out = _forward(self.weights, hidden)[0][:, 0]
+        return self.y_mean + self.y_std * (out.sum(axis=0) / len(out))
+
     def member(self, inputs, index=0):
         """Prediction of one member."""
         weights = [w[index] for w in self.weights]

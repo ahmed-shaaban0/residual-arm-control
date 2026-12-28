@@ -42,7 +42,7 @@ class DelayedComputedTorque(ComputedTorque):
 
     def correction(self, x):
         """Torque predicted from the state and wanted acceleration at arrival."""
-        return 0.0 if self.ensemble is None else self.ensemble.predict(x)[0][0]
+        return 0.0 if self.ensemble is None else self.ensemble.mean(x)
 
     def offset(self):
         """Torque estimated during the motion that does not depend on the state."""

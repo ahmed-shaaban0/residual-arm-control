@@ -64,6 +64,11 @@ def test_features_and_last_layer_give_the_member_prediction(ensemble):
     np.testing.assert_allclose(rebuilt, direct)
 
 
+def test_the_mean_for_one_input_matches_the_prediction(ensemble):
+    x = np.arange(21) / 21
+    np.testing.assert_allclose(ensemble.mean(x), ensemble.predict(x)[0][0])
+
+
 def test_training_repeats_with_the_seed():
     rng = np.random.default_rng(1)
     x, y = rng.standard_normal((2, 64, 4))

@@ -55,13 +55,15 @@ CELLS = list(itertools.product(DELAYS, NOISES))
 
 TUNING_LOADS = [1.0, 1.5]  # kg, as in the first part; 2 kg is never seen before the test
 TUNING_SEEDS = VALIDATION_SEEDS[:4]
+TUNING_DURATION = 6.0  # seconds
 TEST_LOADS = [1.0, 2.0]
 TRAINING_SEEDS = range(10)
 SECONDS = 160  # training motion of the learned controllers
 SHORT_SECONDS = 20  # also tested for the combinations, with the settings for 160 s
 
-TRIALS, SCREENING, ROUND = 48, 32, 8
-EXTRA_DELAY, EXTRA_COST = 2, 1.1  # robustness: 4 ms more may cost at most 10 %
+SCREENING, REFINING = 36, 40  # random trials, then trials near the best one so far
+SPREAD = (0.15, 0.02)  # of those, at the start and at the end
+EXTRA_DELAY, EXTRA_COST = 2, 1.1  # robustness: 4 ms more should cost at most 10 %
 LOST = 0.5  # rad, a joint this far from the reference counts as unstable
 SATURATED = 0.1  # so does torque at a limit for this share of the time
 MAX_MARGIN = 20  # control steps
@@ -166,31 +168,49 @@ def build(name, chosen, delay, data=None):
 
 
 @functools.cache
-def motion(seed):
-    return random_trajectory(seed, DURATION)
+def motion(seed, duration):
+    return random_trajectory(seed, duration)
 
 
-def track(controller, load, seed, delay, noise):
+def track(controller, load, seed, delay, noise, duration=DURATION):
     """Hand errors of one motion. Both are NaN if the arm lost the reference."""
-    arm = cell_arm(load, seed, delay, noise)
+    arm, trajectory = cell_arm(load, seed, delay, noise), motion(seed, duration)
     try:
-        run = simulate(controller, motion(seed), arm, seed, max_error=LOST)
+        run = simulate(controller, trajectory, arm, seed, max_error=LOST)
     except Unstable:
         return {"hand_rms_mm": np.nan, "hand_max_mm": np.nan, "saturated": np.nan, "unstable": 1}
-    values = metrics(run, motion(seed))
+    values = metrics(run, trajectory)
     row = {k: values[k] for k in ("hand_rms_mm", "hand_max_mm", "saturated")}
     return {**row, "unstable": int(row["saturated"] > SATURATED)}
 
 
-def development_error(controller, delay, noise):
-    """Mean hand error on the development motions, infinite if one of them is unstable."""
-    errors = []
-    for load, seed in itertools.product(TUNING_LOADS, TUNING_SEEDS):
-        row = track(controller, load, seed, delay, noise)
+def development_error(controller, delay, noise, limit=np.inf):
+    """Mean hand error on the development motions, infinite if one of them is unstable.
+
+    Stops as soon as the mean is sure to pass the limit and returns what is certain so far.
+    """
+    total, count = 0.0, len(TUNING_LOADS) * len(TUNING_SEEDS)
+    for seed, load in itertools.product(TUNING_SEEDS, TUNING_LOADS):
+        row = track(controller, load, seed, delay, noise, TUNING_DURATION)
         if row["unstable"]:
             return np.inf
-        errors.append(row["hand_rms_mm"])
-    return float(np.mean(errors))
+        total += row["hand_rms_mm"]
+        if total / count > limit:
+            break
+    return total / count
+
+
+def score(controller, delay, noise, best):
+    """What the tuning minimises: the error, or that with 4 ms more delay over 1.1 if larger.
+
+    Trials that cannot beat the best score are stopped early, which never changes the
+    winner. Their value is a lower bound.
+    """
+    error = development_error(controller, delay, noise, best)
+    if error > best:
+        return error
+    longer = development_error(controller, delay + EXTRA_DELAY, noise, EXTRA_COST * best)
+    return max(error, longer / EXTRA_COST)
 
 
 def candidate(name, position):
@@ -219,55 +239,46 @@ def position_of(settings):
     return np.array(point)
 
 
-def search(name, delay, noise, data):
-    """Random search, then two rounds around the best trial so far, then the robustness rule.
+class Search:
+    """Random search, then trials near the best one so far, with a shrinking spread.
 
-    The random points are the same for every controller and cell, so controllers that
-    share a setting try the same values of it. Returns the chosen settings and all trials.
+    The random numbers are the same for every controller and cell, so controllers that
+    share a setting try the same values of it at first.
     """
-    rng = np.random.default_rng(5)
-    screening = rng.uniform(size=(SCREENING, len(START)))
-    steps = rng.standard_normal((TRIALS - SCREENING, len(START)))
-    screening[0] = position_of(START)
-    points, errors = [], []
-    for trial in range(TRIALS):
-        if trial < SCREENING:
-            point = screening[trial]
-        else:
-            if (trial - SCREENING) % ROUND == 0:
-                centre = points[int(np.argmin(errors))]
-                spread = 0.12 if trial < SCREENING + ROUND else 0.06
-            point = np.clip(centre + spread * steps[trial - SCREENING], 0.0, 1.0)
-        points.append(point)
-        controller = build(name, candidate(name, point), delay, data)
-        errors.append(development_error(controller, delay, noise))
 
-    chosen, delayed = None, {}
-    for trial in np.argsort(errors, kind="stable"):
-        if not np.isfinite(errors[trial]):
-            break
-        controller = build(name, candidate(name, points[trial]), delay, data)
-        delayed[trial] = development_error(controller, delay + EXTRA_DELAY, noise)
-        if delayed[trial] <= EXTRA_COST * errors[trial]:
-            chosen = int(trial)
-            break
-    if chosen is None:
-        raise RuntimeError(f"no robust setting for {name} at delay {delay}, noise {noise}")
-    rows = [
-        {
-            "delay_ms": round(1000 * DT * delay),
-            "noise": noise,
-            "controller": name,
-            "trial": trial,
-            **{key: candidate(name, point).get(key, "") for key in START},
-            "hand_rms_mm": round(errors[trial], 4),
-            "hand_rms_mm_longer_delay": round(delayed[trial], 4) if trial in delayed else "",
-            "chosen": int(trial == chosen),
-        }
-        for trial, point in enumerate(points)
-    ]
-    settings = candidate(name, points[chosen])
-    return {**settings, "development_mm": round(errors[chosen], 4)}, rows
+    def __init__(self, name, delay, noise, data):
+        self.name, self.delay, self.noise, self.data = name, delay, noise, data
+        self.best, self.point, self.rows = np.inf, None, []
+        rng = np.random.default_rng(5)
+        screening = rng.uniform(size=(SCREENING, len(START)))
+        screening[0] = position_of(START)
+        for point in screening:
+            self.trial(point, "random")
+        for spread in np.geomspace(*SPREAD, REFINING):
+            step = spread * rng.standard_normal(len(START))
+            self.trial(np.clip(self.point + step, 0.0, 1.0), "near")
+
+    def trial(self, point, kind):
+        settings = candidate(self.name, point)
+        controller = build(self.name, settings, self.delay, self.data)
+        value = score(controller, self.delay, self.noise, self.best)
+        if value < self.best:
+            self.best, self.point = value, point
+        self.rows.append(
+            {
+                "delay_ms": round(1000 * DT * self.delay),
+                "noise": self.noise,
+                "controller": self.name,
+                "trial": len(self.rows),
+                "kind": kind,
+                **{key: settings.get(key, "") for key in START},
+                "score_mm": round(value, 4),
+                "best_so_far": int(value == self.best),
+            }
+        )
+
+    def chosen(self):
+        return {**candidate(self.name, self.point), "development_mm": round(self.best, 4)}
 
 
 def key_of(delay, noise):
@@ -275,17 +286,22 @@ def key_of(delay, noise):
 
 
 def tune_cell(job):
-    delay, noise = job
-    path = CACHE / f"tune-{delay}-{noise}.json"
+    """Tune every controller of one cell. At the end each one tries the best of the others."""
+    path = CACHE / "tune-{}-{}.json".format(*job)
     if not path.exists():
-        chosen, rows = {}, []
-        chosen["computed_torque"], rows = search("computed_torque", delay, noise, None)
-        data = TrainingData(delay, noise, chosen["computed_torque"]["bandwidth"], DEVELOPMENT)
+        searches = {"computed_torque": Search("computed_torque", *job, None)}
+        bandwidth = searches["computed_torque"].chosen()["bandwidth"]
+        data = TrainingData(*job, bandwidth, DEVELOPMENT)
         for name in TUNED:
-            if name != "computed_torque":
-                chosen[name], more = search(name, delay, noise, data)
-                rows += more
-        save(path, {"chosen": chosen, "rows": rows})
+            if name not in searches:
+                searches[name] = Search(name, *job, data)
+        found = {name: s.point for name, s in searches.items()}
+        for name, search in searches.items():
+            for other, point in found.items():
+                if other != name:
+                    search.trial(point, "exchange")
+        chosen = {name: s.chosen() for name, s in searches.items()}
+        save(path, {"chosen": chosen, "rows": [r for s in searches.values() for r in s.rows]})
     return json.loads(path.read_text())
 
 
