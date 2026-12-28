@@ -23,6 +23,15 @@ Written on 28 December 2026, after the results of the first part and before any 
 
 **Map of delay and noise (H4).** Actuator delay of 2, 4, 8, 12 and 20 ms, sensor noise of 1, 3, 10 and 30 times the present level, load 1 and 2 kg. In every cell the feedback bandwidth and the gain or memory of each estimator are tuned again on development motions, with the same number of trials for every controller. Report the map, the boundary, and where every controller becomes unstable. Add a version of the observer that uses the torque that was really applied after the delay, because an observer that ignores a known delay would be a weak baseline.
 
+Settled before any tuning or test run of milestone 5, after a small probe on development motions:
+
+- Eight controllers: computed torque, load estimation, observer, observer that knows the delay, fixed residual network, the network plus either observer ("combination"), and the online last layer. A controller that knows the delay evaluates its model where the reference will be when the torque arrives, and matches measured motion with the torque that was applied then. Load estimation and the online update choose by tuning whether to use the delay.
+- Networks are trained in the cell itself, with its delay and noise, on 160 s of motion with the 1 kg load, as in the first part. The combinations are also tested with 20 s. Size and training length of the network stay as tuned in the first part.
+- Tuning: 48 trials per controller and cell (32 random points, the same for all, then two rounds of 8 around the best), on four development motions with 1 and 1.5 kg. A setting is accepted only if 4 ms more delay raises its error by at most 10 %. The 2 kg load of the test is never tuned on.
+- A run is unstable if a joint is more than 0.5 rad from the reference or a torque is at its limit for more than 10 % of the time.
+- H4 compares the better observer with the better combination of each cell, better meaning the lower development error. So both sides have two versions and the same number of trials. "Connected" means at least two cells that share a side.
+- H4 also says where the boundary lies: the observer wins at short delay and small noise, the combination beyond. The rule below would also be met by a combination that is better everywhere, or better only at short delay and small noise. In that case the statement about the boundary is reported as wrong. The probe already hinted at this.
+
 **Learning across loads (H5).** Training motion with loads drawn from 0 to 2 kg and random centres of mass, and with friction scales. Two ways to train features for a fast last layer:
 
 1. an outer loop over loads, where the last layer is solved in closed form on a short window of one load and the features are trained on the error in the next window (the idea of Harrison et al., 2018, and of O'Connell et al., 2022, in a simple form),

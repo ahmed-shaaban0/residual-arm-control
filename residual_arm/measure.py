@@ -31,12 +31,16 @@ class Window:
 
     def reset(self):
         self.states = []
-        self.commands = [np.zeros(7)] * self.lag
+        self.commands = []
+        self.skip = self.lag  # steps whose torque was commanded before the start
 
     def add(self, q, qd, command):
         """Take one control step. Returns a measurement when a window is complete."""
-        self.states.append((q, qd))
         self.commands.append(command)
+        if self.skip > 0:
+            self.skip -= 1
+            return None
+        self.states.append((q, qd))
         if len(self.states) <= self.length:
             return None
         q_all, qd_all = map(np.array, zip(*self.states, strict=True))

@@ -20,11 +20,16 @@ class Run:
     qd_measured: np.ndarray
 
 
-def simulate(controller, trajectory, arm, seed=0, change=None):
+class Unstable(FloatingPointError):
+    """The arm left the reference by more than the allowed joint error."""
+
+
+def simulate(controller, trajectory, arm, seed=0, change=None, max_error=np.inf):
     """Track the trajectory with the arm described by arm; the seed sets the sensor noise.
 
     change is an optional (time in seconds, ArmParams) pair. From that time on the arm
-    has the load and the friction of the new parameters.
+    has the load and the friction of the new parameters. Unstable is raised as soon as a
+    joint is further than max_error (rad) from the reference.
     """
     model = build_model(arm)
     load = Load(model)
@@ -51,6 +56,8 @@ def simulate(controller, trajectory, arm, seed=0, change=None):
             model.dof_frictionloss[:] = new.coulomb
             model.dof_damping[:] = np.reshape(new.viscous, model.dof_damping.shape)
         q, qd = data.qpos.copy(), data.qvel.copy()
+        if not np.abs(q - trajectory.q[k]).max() <= max_error:
+            raise Unstable(f"joint error above {max_error} rad after {k * DT:.2f} s")
         log.q_measured[k], log.qd_measured[k] = q + noise_q[k], qd + noise_qd[k]
         command = controller.torque(k, q + noise_q[k], qd + noise_qd[k])
         command = np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT)
