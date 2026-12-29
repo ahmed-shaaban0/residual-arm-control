@@ -136,6 +136,38 @@ def gate_kept(condition):
     return round(100 * value("gated", condition, key="mean_gate"))
 
 
+def delay_phrases():
+    """The section of the README on delay and noise."""
+    rows = read_csv("part2/delay_noise_h4.csv")
+    same = read_csv("part2/delay_noise_same.csv")
+    cells = {(r["delay_ms"], r["noise"]) for r in rows}
+
+    def lower_for_both(seconds):
+        chosen = [r for r in rows if r["seconds"] == str(seconds)]
+        return sum(
+            all(r["result"] == "lower" for r in chosen if (r["delay_ms"], r["noise"]) == cell)
+            for cell in cells
+        )
+
+    best = min((r for r in rows if r["seconds"] == "160"), key=lambda r: float(r["change"]))
+    unloaded = [float(r["change"]) for r in same if float(r["load"]) == 0]
+    require(len(unloaded) == len(cells) and min(unloaded) > 0)
+    delays, noises = ([int(cell[i]) for cell in cells] for i in (0, 1))
+    return [
+        f"from {min(delays)} to {max(delays)} ms and the sensor noise up to {max(noises)} times",
+        f"in each of the {len(cells)} cells",
+        "trained on 160 s with a 1 kg load",
+        f"on the {len(TEST_SEEDS)} test motions",
+        "the 95 % interval contains zero",
+        "helps at 1 and 2 kg",
+        f"in {lower_for_both(160)} of the {len(cells)} cells",
+        f"The largest gain is {-100 * float(best['change']):.0f} %, at {best['delay_ms']} ms",
+        f"by up to {100 * max(unloaded):.0f} %",
+        f"With 20 s of training motion the gain holds for both loads in only {lower_for_both(20)} "
+        "cells",
+    ]
+
+
 def readme_phrases():
     speed = read_json("speed.json")
     online = "online"
@@ -148,7 +180,7 @@ def readme_phrases():
         rows.append(f"| {label} | " + " | ".join(cells) + " |")
     times = speed["controllers"]
     heavy_loads = [f"load {m}" for m in (0, 1, 2, 3)]
-    return rows + [
+    return rows + delay_phrases() + [
         f"Against computed torque, {SECONDS[0]} s are enough at 1 to 3 kg",
         f"does not get there with {SECONDS[-1]} s",
         f"does with {SECONDS[0]} s at 0 to 2 kg",

@@ -3,7 +3,8 @@
 Values are means over the 20 test motions, after averaging over the ten training seeds.
 Intervals are 95 % bootstrap intervals over the motions, paired for differences.
 A run that lost the reference has no error of its own and counts with LOST_MM.
-Writes delay_noise_summary.csv and delay_noise_h4.csv next to it and two figures.
+Writes delay_noise_summary.csv, delay_noise_h4.csv and delay_noise_same.csv (the network
+added to the better observer without new settings, development motions) and three figures.
 """
 
 # isort: off
@@ -21,6 +22,7 @@ from delay_noise import (
     PART2,
     SECONDS,
     SHORT_SECONDS,
+    SWAP_LOADS,
     TEST_LOADS,
     TEST_SEEDS,
     read_chosen,
@@ -140,55 +142,104 @@ def regions(table, result):
     return sorted(groups, key=len, reverse=True)
 
 
-def map_figure(table, path):
-    """Change of the error by the network, one panel per load."""
-    colors = LinearSegmentedColormap.from_list("change", ["#2a78d6", "#f0efec", "#e34948"])
-    figure, axes = plt.subplots(1, 2, figsize=(10, 4.3), dpi=200, sharey=True)
-    for axis, load in zip(axes, TEST_LOADS, strict=True):
-        rows = [r for r in table if r["load"] == load]
-        change = np.array([r["change"] for r in rows]).reshape(len(DELAYS), len(NOISES)).T
-        image = axis.imshow(100 * change, cmap=colors, vmin=-50, vmax=50, aspect="auto")
-        for r in rows:
-            x, y = DELAYS.index(r["delay_ms"] // 2), NOISES.index(r["noise"])
-            clear = r["result"] != "no clear difference"
-            axis.text(
-                x,
-                y - 0.13,
-                f"{100 * r['change']:+.0f} %".replace("-", "\u2212") + ("" if clear else " (n.s.)"),
-                ha="center",
-                va="center",
-                fontsize=10,
-                fontweight="bold" if clear else "normal",
-                color=INK,
+def same_settings():
+    """Change of the error when the network joins the better observer, nothing else changed."""
+    errors = defaultdict(list)
+    for r in read_rows("delay_noise_swap.csv"):
+        cell = int(r["delay_ms"]) // 2, int(r["noise"])
+        if r["observer"] == better(OBSERVERS, cell):
+            pair = float(r["observer_mm"]), float(r["with_network_mm"])
+            errors[(float(r["load"]), *cell)].append(pair)
+    table = []
+    for load in SWAP_LOADS:
+        for delay, noise in CELLS:
+            plain, helped = np.array(errors[load, delay, noise]).T
+            table.append(
+                rounded(
+                    {
+                        "load": load,
+                        "delay_ms": 2 * delay,
+                        "noise": noise,
+                        "observer_mm": float(plain.mean()),
+                        "combination_mm": float(helped.mean()),
+                        "change": float(helped.mean() / plain.mean() - 1),
+                        "motions": len(plain),
+                        "motions_better": int(np.sum(helped < plain)),
+                    }
+                )
             )
-            axis.text(
-                x,
-                y + 0.2,
-                f"{r['observer_mm']:.2f} \u2192 {r['combination_mm']:.2f}",
-                ha="center",
-                va="center",
-                fontsize=8,
-                color=INK,
-            )
-        axis.set_xticks(range(len(DELAYS)), [str(2 * d) for d in DELAYS])
-        axis.set_yticks(range(len(NOISES)), [f"\u00d7{n}" for n in NOISES])
-        axis.set_xticks(np.arange(0.5, len(DELAYS) - 1), minor=True)
-        axis.set_yticks(np.arange(0.5, len(NOISES) - 1), minor=True)
-        axis.grid(which="minor", color="white", linewidth=2)
-        axis.tick_params(which="both", length=0)
-        axis.spines[:].set_visible(False)
-        axis.invert_yaxis()
-        axis.set_xlabel("Actuator delay (ms)")
-        note = "the load of the training" if load == 1 else "not in the training or tuning"
-        axis.set_title(f"{load:g} kg, {note}", fontsize=11)
+    return table
+
+
+COLORS = LinearSegmentedColormap.from_list("change", ["#2a78d6", "#f0efec", "#e34948"])
+
+
+def draw_map(axis, rows, label):
+    """One panel of cells coloured by the change; label(row) gives text and its weight."""
+    change = np.array([r["change"] for r in rows]).reshape(len(DELAYS), len(NOISES)).T
+    image = axis.imshow(100 * change, cmap=COLORS, vmin=-50, vmax=50, aspect="auto")
+    for r in rows:
+        x, y = DELAYS.index(r["delay_ms"] // 2), NOISES.index(r["noise"])
+        label(axis, x, y, r)
+    axis.set_xticks(range(len(DELAYS)), [str(2 * d) for d in DELAYS])
+    axis.set_yticks(range(len(NOISES)), [f"\u00d7{n}" for n in NOISES])
+    axis.set_xticks(np.arange(0.5, len(DELAYS) - 1), minor=True)
+    axis.set_yticks(np.arange(0.5, len(NOISES) - 1), minor=True)
+    axis.grid(which="minor", color="white", linewidth=2)
+    axis.tick_params(which="both", length=0)
+    axis.spines[:].set_visible(False)
+    axis.set_xlabel("Actuator delay (ms)")
+    return image
+
+
+def percent(change):
+    return f"{100 * change:+.0f} %".replace("-", "\u2212")
+
+
+def finish_map(figure, axes, image, path):
+    axes[0].invert_yaxis()  # shared by all panels
     axes[0].set_ylabel("Sensor noise")
     figure.tight_layout()
     bar = figure.colorbar(image, ax=axes, pad=0.02, extend="both")
-    bar.set_label("Change of the hand error by the network (%)")
+    bar.set_label("Change of the error\nby the network (%)")
     bar.outline.set_visible(False)
     path.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(path)
+    figure.savefig(path, bbox_inches="tight")
     plt.close(figure)
+
+
+def map_figure(table, path):
+    """Better combination against better observer on the test motions, one panel per load."""
+
+    def label(axis, x, y, r):
+        clear = r["result"] != "no clear difference"
+        style = {"ha": "center", "va": "center", "color": INK}
+        text = percent(r["change"]) + ("" if clear else " (n.s.)")
+        weight = "bold" if clear else "normal"
+        axis.text(x, y + 0.13, text, fontsize=10, fontweight=weight, **style)
+        text = f"{r['observer_mm']:.2f} \u2192 {r['combination_mm']:.2f}"
+        axis.text(x, y - 0.2, text, fontsize=8, **style)
+
+    figure, axes = plt.subplots(1, 2, figsize=(10, 4.3), dpi=200, sharey=True)
+    for axis, load in zip(axes, TEST_LOADS, strict=True):
+        image = draw_map(axis, [r for r in table if r["load"] == load], label)
+        note = "the load of the training" if load == 1 else "not in the training or tuning"
+        axis.set_title(f"{load:g} kg, {note}", fontsize=11)
+    finish_map(figure, axes, image, path)
+
+
+def same_figure(table, path):
+    """The network added to the observer with the same settings, one panel per load."""
+
+    def label(axis, x, y, r):
+        text = percent(r["change"])
+        axis.text(x, y, text, ha="center", va="center", fontsize=8.5, color=INK)
+
+    figure, axes = plt.subplots(1, 4, figsize=(13, 3.1), dpi=200, sharey=True)
+    for axis, load in zip(axes, SWAP_LOADS, strict=True):
+        image = draw_map(axis, [r for r in table if r["load"] == load], label)
+        axis.set_title(f"{load:g} kg" + (" (trained)" if load == 1 else ""), fontsize=11)
+    finish_map(figure, axes, image, path)
 
 
 def error_figure(results, path):
@@ -239,8 +290,11 @@ def main():
     table = compare(results, SECONDS)
     short = compare(results, SHORT_SECONDS)
     write_csv(PART2 / "delay_noise_h4.csv", table + short)
+    same = same_settings()
+    write_csv(PART2 / "delay_noise_same.csv", same)
     figures = ROOT / "docs" / "figures"
     map_figure(table, figures / "delay_noise.png")
+    same_figure(same, figures / "delay_noise_loads.png")
     error_figure(results, figures / "delay_noise_errors.png")
     for seconds, part in ((SECONDS, table), (SHORT_SECONDS, short)):
         for result in ("lower", "higher"):

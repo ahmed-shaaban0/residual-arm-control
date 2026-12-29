@@ -54,11 +54,25 @@ A third candidate has physics built in: the regressor of the load's ten inertial
 
 ## Milestones
 
-- [ ] **5. The map of delay and noise.** Simulation options, retuning per cell, observer that knows the delay, combined controller, tests, map figure, first answer to H4.
+- [x] **5. The map of delay and noise.** Simulation options, retuning per cell, observer that knows the delay, combined controller, tests, map figure, first answer to H4.
 - [ ] **6. Learning across loads.** Training over loads, the two ways to train and the physics-based candidate, tests, results against the observer, first answer to H5.
 - [ ] **7. Contact.** Pushes, detectors, reactions, tests, detection curves, an animation of one push, first answer to H6.
 - [ ] **8. One controller, two arms.** Weighted experts, the second arm, elastic joints, tests, first answers to H7 and H8.
 - [ ] **9. Final runs and second report.** All open cells with ten seeds, statistics, a six-page report `paper/report2.typ` and `paper/report2.pdf`, README with both parts, every number checked against the result files.
+
+## Answers so far
+
+**H4: the rule is met, the reason is only half right.** Combination against observer, 160 s of training motion, ten seeds, 20 test motions:
+
+- The combination has the lower error for both loads in 18 of 20 cells, which form one connected region. The gain is 10 to 29 % at 20 ms, but mostly below 9 % at 2 and 4 ms.
+- Delay acts as expected: the longer it is, the more the network helps. Noise acts against the hypothesis: the more there is, the less the network helps.
+- There is no boundary inside the map. The observer is ahead only for 2 kg at 2 ms and 30 times the noise, by 2 %. That it wins at short delay and small noise is wrong for these loads.
+- With 20 s of training motion the gain holds for both loads in 7 cells, and 4 cells are worse for both.
+- The intervals do not contain the luck of the tuning. So the network was also added to the observers with all settings unchanged, on the six development motions that the tuning did not use: lower error in all cells at 1 and 2 kg, in all but one at 3 kg, and **higher in all cells without a load, by up to 46 %**. The gain belongs to loads near the trained one or heavier. This is what H5 has to repair.
+- Stability: after tuning, no controller tolerates clearly more delay than another (4 to 6 ms beyond the delay it was tuned for, which the tuning rule itself asks for). With the settings of the first part, the observer is unstable from 12 ms on (with 30 times the noise in some runs at 8 ms), and computed torque and load estimation at 20 ms. With 30 times the noise and 2 kg, up to 70 % of the runs of a tuned controller at 2 to 8 ms also count as unstable, because the noise drives a wrist torque to its limit; the arm keeps following the motion and the errors are used as they are.
+- Knowing the delay gives the observer no steady advantage: which version is better changes from cell to cell.
+
+Weak points: at 8 ms and less a repeated search found nearly the same errors except once (14 % worse), at 12 and 20 ms it was up to almost three times worse. Single cells there should not be read closely. A state prediction over the delay, which would help every controller, was not tried.
 
 ## Working rules
 

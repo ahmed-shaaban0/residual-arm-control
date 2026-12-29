@@ -7,6 +7,8 @@ in results/cache/ so that a stopped run can resume:
     python scripts/delay_noise.py tune     # results/part2/delay_noise_tuning.csv, _settings.json
     python scripts/delay_noise.py test     # results/part2/delay_noise.csv
     python scripts/delay_noise.py margin   # results/part2/delay_margin.csv
+    python scripts/delay_noise.py swap     # results/part2/delay_noise_swap.csv
+    python scripts/delay_noise.py retune   # results/part2/delay_noise_retune.csv
 """
 
 # isort: off
@@ -68,6 +70,8 @@ EXTRA_DELAY, EXTRA_COST = 2, 1.1  # robustness: 4 ms more should cost at most 10
 LOST = 0.5  # rad, a joint this far from the reference counts as unstable
 SATURATED = 0.1  # so does torque at a limit for this share of the time
 MAX_MARGIN = 20  # control steps
+SWAP_LOADS = [0.0, 1.0, 2.0, 3.0]
+RETUNED = [(2, 1), (4, 10), (6, 3), (10, 1)]  # cells where the search is repeated
 
 NETWORK = NetworkSettings(width=64, weight_decay=1.0, steps=100)  # tuned in the first part
 RANGES = {  # searched on a logarithmic scale
@@ -247,10 +251,10 @@ class Search:
     share a setting try the same values of it at first.
     """
 
-    def __init__(self, name, delay, noise, data):
+    def __init__(self, name, delay, noise, data, seed=5):
         self.name, self.delay, self.noise, self.data = name, delay, noise, data
         self.best, self.point, self.rows = np.inf, None, []
-        rng = np.random.default_rng(5)
+        rng = np.random.default_rng(seed)
         screening = rng.uniform(size=(SCREENING, len(START)))
         screening[0] = position_of(START)
         for point in screening:
@@ -417,6 +421,59 @@ def margin():
     write_csv(PART2 / "delay_margin.csv", [r for rows in parallel(margin_job, CELLS) for r in rows])
 
 
+def swap_job(job):
+    """The network added to each observer without any change of the observer's settings.
+
+    On the development motions that the tuning did not use, with loads up to 3 kg.
+    """
+    chosen = read_chosen(*job)
+    data = TrainingData(*job, chosen["computed_torque"]["bandwidth"], DEVELOPMENT)
+    rows = []
+    for observer, combination in (("observer", "combined"), ("observer_delay", "combined_delay")):
+        same = {**chosen[observer], "data_window": chosen[combination]["data_window"]}
+        plain, helped = build(observer, same, job[0]), build(combination, same, job[0], data)
+        for load, seed in itertools.product(SWAP_LOADS, VALIDATION_SEEDS[len(TUNING_SEEDS) :]):
+            errors = [track(c, load, seed, *job)["hand_rms_mm"] for c in (plain, helped)]
+            rows.append(
+                {
+                    "delay_ms": round(1000 * DT * job[0]),
+                    "noise": job[1],
+                    "observer": observer,
+                    "load": load,
+                    "motion": seed,
+                    "observer_mm": round(errors[0], 4),
+                    "with_network_mm": round(errors[1], 4),
+                }
+            )
+    return rows
+
+
+def swap():
+    write_csv(PART2 / "delay_noise_swap.csv", [r for x in parallel(swap_job, CELLS) for r in x])
+
+
+def retune_job(job):
+    """Repeat the search for one controller with other random numbers."""
+    delay, noise, name = job
+    chosen = read_chosen(delay, noise)
+    data = TrainingData(delay, noise, chosen["computed_torque"]["bandwidth"], DEVELOPMENT)
+    again = Search(name, delay, noise, data, seed=6).chosen()
+    return {
+        "delay_ms": round(1000 * DT * delay),
+        "noise": noise,
+        "controller": name,
+        "first_mm": chosen[name]["development_mm"],
+        "again_mm": again["development_mm"],
+        **{key: again.get(key, "") for key in ["bandwidth", *OBSERVER[1:], "data_window"]},
+    }
+
+
+def retune():
+    names = ["observer", "observer_delay", "combined", "combined_delay"]
+    jobs = [(*cell, name) for cell in RETUNED for name in names]
+    write_csv(PART2 / "delay_noise_retune.csv", parallel(retune_job, jobs))
+
+
 def parallel(function, jobs):
     with Pool() as pool:
         return pool.map(function, jobs, chunksize=1)
@@ -430,4 +487,5 @@ def read_rows(name):
 if __name__ == "__main__":
     CACHE.mkdir(parents=True, exist_ok=True)
     PART2.mkdir(parents=True, exist_ok=True)
-    {"tune": tune, "test": test, "margin": margin}[sys.argv[1]]()
+    stages = {"tune": tune, "test": test, "margin": margin, "swap": swap, "retune": retune}
+    stages[sys.argv[1]]()

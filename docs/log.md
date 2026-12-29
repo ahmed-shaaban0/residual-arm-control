@@ -116,3 +116,35 @@
 **Open**
 
 - Nothing from the plan. Longer delays, more noise and training across several loads would be the next questions; none was run.
+
+## 2026-12-29: milestone 5, delay and noise
+
+**Done**
+
+- `residual_arm/delay.py`: controllers that know the actuator delay, and the network plus observer. With a delay of zero they equal the controllers of the first part (tested).
+- `scripts/delay_noise.py`, `scripts/analyze_delay_noise.py`, `scripts/repeat_rows.py`. Results in `results/part2/`: 20 cells, 8 controllers, about 50,000 test runs.
+
+**Mistakes found**
+
+- `Window` with an assumed delay took the unknown torques before the start as zero. It now waits for the delay. No result of the first part used it, except the side check that an assumed delay does not help the load estimator. Repeated on development motions: 0.400 mm without, 0.405 mm with an assumed delay of two steps, so that statement stands.
+- The first search was stopped after 6 of 20 cells: it refined settings that the robustness rule rejected later. The second was stopped before its first cell was finished, because it was too slow. Neither had touched a test motion. The plan describes the final one.
+- The runs with 20 s of training motion have three training seeds instead of ten, to save time.
+
+**Main numbers** (hand RMS in mm, noise as before, 2 kg; better observer / with network)
+
+- 4 ms: 0.10 / 0.08. 12 ms: 0.36 / 0.30. 20 ms: 0.96 / 0.68.
+- 20 ms with 30 times the noise: 3.01 / 2.63.
+- H4: rule met in 18 of 20 cells. The part about noise and the boundary is wrong. Without a load the network does harm. Details in the plan.
+
+**Checks**
+
+- 40 random test rows (10 per noise level) computed again in fresh processes, training included: all equal.
+- The settings of the first part at 4 ms and the old noise give the old errors at 2 kg (0.19 observer, 0.29 load estimation).
+- Tuning, training and test motions do not overlap (tested).
+- Repeated search in four cells: about equal at 4 and 8 ms except one controller, up to almost three times worse at 12 and 20 ms. The repeat did not include the last step, where controllers try each other's settings, so it overstates the spread of the full tuning.
+
+**Open**
+
+- The network knows one load only. Milestone 6 trains on many.
+- Changes during the motion were not run with long delays.
+- Several settings sit at the lower edge of the memory range (5 ms) at 20 ms delay, where the observer already uses little more than one window.

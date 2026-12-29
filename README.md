@@ -48,6 +48,21 @@ They were written before any experiment. The rules for judging them were added t
 
 A load picked up or dropped makes a short spike of error in the fast adaptive controllers. On average all controllers are back near their own level for the new condition within 0.25 s. That level differs a lot between them.
 
+## Longer delays and more noise
+
+First result of the [second part](docs/plan2.md). The delay goes from 2 to 20 ms and the sensor noise up to 30 times the level above, and every controller is tuned again in each of the 20 cells. The question is whether the disturbance observer still wins, or whether a network trained on 160 s with a 1 kg load helps when it is added to the observer.
+
+![Change of the hand error when a network is added to the observer](docs/figures/delay_noise.png)
+
+Each cell shows the hand error in mm of the better observer, then with the network added, on the 20 test motions. (n.s.): the 95 % interval contains zero.
+
+- **The network helps at 1 and 2 kg, and more so with a longer delay.** The error is lower for both loads in 18 of the 20 cells. The largest gain is 29 %, at 20 ms.
+- **More noise makes it help less, not more.** We expected the opposite.
+- **Without a load it does harm.** Added to the same observer with the same settings, on development motions, it raises the error in every cell, by up to 46 %.
+- With 20 s of training motion the gain holds for both loads in only 7 cells.
+
+![The same comparison with equal settings, for four loads](docs/figures/delay_noise_loads.png)
+
 ## How it works
 
 The arm has seven joints and is close to a Franka Panda in layout, masses and torque limits. It is simulated in MuJoCo with torque control at 500 Hz. Controllers know a nominal model; the true arm differs from it as described above and in [the plan](docs/plan.md).
@@ -89,6 +104,9 @@ python scripts/analyze.py          # statistics, hypothesis checks, figures and 
 python scripts/benchmark.py   # time per control step
 MUJOCO_GL=egl python scripts/animate.py   # or MUJOCO_GL=osmesa
 python scripts/build_report.py     # paper/report.pdf
+python scripts/delay_noise.py tune     # delay and noise; then test, margin, swap, retune (about 3 hours in all)
+python scripts/analyze_delay_noise.py
+python scripts/repeat_rows.py      # computes random stored rows again
 python scripts/check_numbers.py    # numbers in this file and the report against results/
 ```
 
@@ -106,6 +124,7 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 | `residual_arm/data.py` | training data: the torque that the nominal model misses |
 | `residual_arm/network.py` | ensemble of five small networks in NumPy |
 | `residual_arm/learned.py` | residual, gated residual, online last layer, disturbance observer |
+| `residual_arm/delay.py` | the same controllers with a known actuator delay, network plus observer |
 | `scripts/` | tuning, experiments, analysis, figures and checks |
 | `results/` | settings and raw results as CSV and JSON |
 | `paper/` | the report and its figures |
@@ -113,7 +132,7 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 
 ## Limits
 
-Simulation only. The arm is close to a Franka Panda in layout, masses and torque limits, but it is not a validated model of that robot. The load is rigid and contacts are not simulated. The delay is short and the noise small, which favours fast estimators such as the disturbance observer; longer delays and more noise were not tested. The faster motions pass the Panda's joint velocity limits in places, which the simulation does not enforce. The new region lies outside the training motions and its motions have half the swing.
+Simulation only. The arm is close to a Franka Panda in layout, masses and torque limits, but it is not a validated model of that robot. The load is rigid and contacts are not simulated. In the main table the delay is short and the noise small, which favours fast estimators such as the disturbance observer. With long delays the result of the tuning depends on the random numbers of the search. The faster motions pass the Panda's joint velocity limits in places, which the simulation does not enforce. The new region lies outside the training motions and its motions have half the swing.
 
 ## Report
 
