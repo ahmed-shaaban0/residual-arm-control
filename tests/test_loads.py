@@ -1,3 +1,6 @@
+import sys
+from pathlib import Path
+
 import numpy as np
 
 from residual_arm import meta
@@ -12,6 +15,11 @@ from residual_arm.physics import (
 )
 from residual_arm.simulate import simulate
 from residual_arm.trajectory import random_trajectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import loads  # noqa: E402
+from analyze_loads import gain  # noqa: E402
 
 
 def test_regressor_gives_the_torque_of_the_load():
@@ -93,3 +101,42 @@ def test_outer_loop_learns_a_task_family():
         last = np.linalg.solve(a, features[:8].T @ target[:8] + model.last_layer())
         losses.append(np.mean((features[8:] @ last - target[8:]) ** 2))
     assert losses[1] < 0.3 * losses[0]
+
+
+def test_training_stays_apart_from_development_and_test():
+    seeds = [*loads.TRAINING_SEEDS, loads.DEVELOPMENT]
+    training = {10000 + 100 * s + k for s in seeds for k in range(32)}
+    assert not training & (set(loads.TUNING_SEEDS) | set(loads.TEST_SEEDS))
+    assert not set(loads.TUNING_SEEDS) & set(loads.TEST_SEEDS)
+    assert max(loads.TUNING_LOADS) <= loads.MAX_LOAD < max(loads.TEST_LOADS)
+
+
+def test_training_arms_differ_in_load_and_friction_unless_one_load():
+    many = [loads.training_arm(seed, False) for seed in range(10000, 10040)]
+    one = [loads.training_arm(seed, True) for seed in range(10000, 10040)]
+    assert all(0 <= arm.load_mass <= loads.MAX_LOAD for arm in many)
+    assert np.ptp([arm.load_mass for arm in many]) > 1.5
+    assert {arm.load_mass for arm in one} == {1.0}
+    assert len({arm.coulomb for arm in many}) == 40 and len({arm.coulomb for arm in one}) == 1
+
+
+def test_online_layer_with_no_learned_part_is_the_observer(monkeypatch):
+    """A very tight prior on the features leaves only the constant, as in the observer."""
+    monkeypatch.setattr(loads, "SECONDS", [5])
+    chosen = {
+        "bandwidth": 40.0, "memory": 0.02, "constant_prior": 1e-3, "window": 10,
+        "knows_delay": False, "prior": 1e12, "network": 0,
+    }
+    online = loads.build("pooled", chosen, 0, 5)
+    online.regression.start = np.zeros_like(online.regression.start)
+    online.ensemble.y_mean, online.ensemble.y_std = np.zeros(7), np.ones(7)
+    observer = loads.build("observer", chosen)
+    errors = [loads.track(c, 2.0, 1000, duration=1.0)["hand_rms_mm"] for c in (online, observer)]
+    assert np.isclose(*errors, rtol=1e-4)
+
+
+def test_gain_of_equal_errors_is_zero():
+    table = np.random.default_rng(0).uniform(1, 2, (3, 20))
+    assert gain(table, table) == (0.0, 0.0, 0.0)
+    value, low, high = gain(0.8 * table, table)
+    assert np.allclose([value, low, high], 0.2)
