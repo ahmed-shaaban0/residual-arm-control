@@ -148,3 +148,25 @@
 - The network knows one load only. Milestone 6 trains on many.
 - Changes during the motion were not run with long delays.
 - Several settings sit at the lower edge of the memory range (5 ms) at 20 ms delay, where the observer already uses little more than one window.
+
+## 2026-12-30: milestone 6, learning across loads
+
+**Done**
+
+- `residual_arm/meta.py` (outer loop with hand-written gradients, checked against differences), `residual_arm/physics.py` (ten load parameters, offsets, learned rest).
+- `scripts/loads.py`, `scripts/analyze_loads.py`. 7 controllers tuned with 150 trials each, three searches; tests in `results/part2/loads.csv`. Protocol written into the plan before tuning.
+
+**Main numbers** (hand RMS in mm, 160 s; observer / outer-loop features)
+
+- 0 kg: 0.060 / 0.070. 2 kg: 0.102 / 0.088. 3 kg: 0.166 / 0.135. 4 kg: 2.14 / 2.11.
+- H5 not supported. Trained on 1 kg only the features are no worse, so "one load held learning back" is wrong.
+
+**Checks**
+
+- `repeat_rows.py 42 0 loads`: 42 rows computed again in fresh processes, training included, all equal.
+- Training, tuning and test motions do not overlap (tested). The rest network is told the training loads; no test load or motion reaches any training or tuning.
+- Tuned settings of all online controllers ended at bandwidth 65 to 67, so bandwidth does not explain the gaps.
+
+**Open**
+
+- The filter's results depend on the search. 3 and 4 kg means hang on one or two motions at the torque limit.

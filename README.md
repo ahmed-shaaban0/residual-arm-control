@@ -63,6 +63,27 @@ Each cell shows the hand error in mm of the better observer, then with the netwo
 
 ![The same comparison with equal settings, for four loads](docs/figures/delay_noise_loads.png)
 
+## Training on many loads
+
+Is the observer ahead because the networks saw only one load? Here the features are trained on loads drawn from 0 to 2 kg and on changing friction, and only the last layer is updated while the arm moves. The hypothesis (H5) asked for an error at least 10 % below the observer's at every load from 0 to 4 kg. **It is not supported.**
+
+Hand error in mm with 160 s of training motion, features from an outer loop over short pieces of motion:
+
+| Load | 0 kg | 0.5 kg | 1 kg | 2 kg | 3 kg | 4 kg |
+|---|---|---|---|---|---|---|
+| Disturbance observer | 0.060 | 0.063 | 0.073 | 0.102 | 0.166 | 2.14 |
+| Learned features | 0.070 | 0.067 | 0.068 | 0.088 | 0.135 | 2.11 |
+| Gain over the observer | -18 % | -5 % | +6 % | +14 % | +19 % | +2 % |
+
+![Error and gain over the observer against the load](docs/figures/loads.png)
+
+- The learned features help with heavy loads and do harm with light ones.
+- Training on many loads did not help: the same features trained on the 1 kg load only are as good or better at every load.
+- With 4 kg the wrist motor reaches its limit in some motions. They decide the mean for every controller.
+- A filter on the ten inertial parameters of the load, with or without a learned rest, is not reliably better than the observer: the result changes with the random numbers of the tuning.
+
+Details are in [the plan](docs/plan2.md), all gains with their intervals in [the table of gains](results/part2/loads_h5.csv).
+
 ## How it works
 
 The arm has seven joints and is close to a Franka Panda in layout, masses and torque limits. It is simulated in MuJoCo with torque control at 500 Hz. Controllers know a nominal model; the true arm differs from it as described above and in [the plan](docs/plan.md).
@@ -106,6 +127,8 @@ MUJOCO_GL=egl python scripts/animate.py   # or MUJOCO_GL=osmesa
 python scripts/build_report.py     # paper/report.pdf
 python scripts/delay_noise.py tune     # delay and noise; then test, margin, swap, retune (about 3 hours in all)
 python scripts/analyze_delay_noise.py
+python scripts/loads.py tune          # training on many loads; then test (about 2 hours in all)
+python scripts/analyze_loads.py
 python scripts/repeat_rows.py      # computes random stored rows again
 python scripts/check_numbers.py    # numbers in this file and the report against results/
 ```
@@ -125,6 +148,8 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 | `residual_arm/network.py` | ensemble of five small networks in NumPy |
 | `residual_arm/learned.py` | residual, gated residual, online last layer, disturbance observer |
 | `residual_arm/delay.py` | the same controllers with a known actuator delay, network plus observer |
+| `residual_arm/meta.py` | features trained for a fast last layer by an outer loop |
+| `residual_arm/physics.py` | filter on the load's ten inertial parameters, offsets and a learned rest |
 | `scripts/` | tuning, experiments, analysis, figures and checks |
 | `results/` | settings and raw results as CSV and JSON |
 | `paper/` | the report and its figures |

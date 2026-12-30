@@ -168,6 +168,42 @@ def delay_phrases():
     ]
 
 
+def loads_phrases():
+    """The section of the README on training on many loads."""
+    rows = read_csv("part2/loads_h5.csv")
+    loads = ["0.0", "0.5", "1.0", "2.0", "3.0", "4.0"]
+
+    def pick(kind, controller, baseline, seconds=160):
+        key = (kind, controller, baseline, str(seconds))
+        mine = [r for r in rows if (r["kind"], r["controller"], r["baseline"], r["seconds"]) == key]
+        require([r["load"] for r in mine] == loads)
+        return mine
+
+    learned = pick("main", "meta", "observer")
+    # Not supported, helpful when heavy, harmful when light, and no gain from many loads.
+    require(not any(float(r["low"]) > 0.1 for r in learned))
+    require(float(learned[0]["high"]) < 0 < float(learned[3]["low"]))
+    require(all(float(r["gain"]) < 0.001 for r in pick("many loads", "meta", "meta_one")))
+    name = {"0.0": "0", "1.0": "1", "2.0": "2", "3.0": "3", "4.0": "4", "0.5": "0.5"}
+
+    def error(value):
+        return f"{float(value):.{2 if float(value) > 1 else 3}f}"
+
+    return [
+        "loads drawn from 0 to 2 kg",
+        "at least 10 % below the observer's at every load from 0 to 4 kg",
+        "with 160 s of training motion",
+        "| Load | " + " | ".join(f"{name[load]} kg" for load in loads) + " |",
+        "| Disturbance observer | " + " | ".join(error(r["baseline_mm"]) for r in learned) + " |",
+        "| Learned features | " + " | ".join(error(r["error_mm"]) for r in learned) + " |",
+        "| Gain over the observer | "
+        + " | ".join(f"{100 * float(r['gain']):+.0f} %" for r in learned)
+        + " |",
+        "on the 1 kg load only",
+        "With 4 kg the wrist motor",
+    ]
+
+
 def readme_phrases():
     speed = read_json("speed.json")
     online = "online"
@@ -180,7 +216,7 @@ def readme_phrases():
         rows.append(f"| {label} | " + " | ".join(cells) + " |")
     times = speed["controllers"]
     heavy_loads = [f"load {m}" for m in (0, 1, 2, 3)]
-    return rows + delay_phrases() + [
+    return rows + delay_phrases() + loads_phrases() + [
         f"Against computed torque, {SECONDS[0]} s are enough at 1 to 3 kg",
         f"does not get there with {SECONDS[-1]} s",
         f"does with {SECONDS[0]} s at 0 to 2 kg",
@@ -371,9 +407,9 @@ def report_text():
 def check(name, text, phrases):
     """Problems of one document: phrases that are missing and numbers left over."""
     text = " ".join(text.split())
-    text = re.sub(r"\bH[123]\b", "H", text)  # names of the hypotheses
+    text = re.sub(r"\bH[1-8]\b", "H", text)  # names of the hypotheses
     problems = []
-    phrases = [re.sub(r"\bH[123]\b", "H", " ".join(p.split())) for p in phrases]
+    phrases = [re.sub(r"\bH[1-8]\b", "H", " ".join(p.split())) for p in phrases]
     found = [p for p in phrases if p in text]
     problems += [f"{name}: not found: {p}" for p in phrases if p not in text]
     covered = np.zeros(len(text), bool)

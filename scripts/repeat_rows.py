@@ -1,6 +1,6 @@
 """Draw stored result rows at random, compute them again and compare them.
 
-    python scripts/repeat_rows.py [number of rows] [seed]
+    python scripts/repeat_rows.py [number of rows] [seed] [delay_noise | loads]
 
 Every row is computed in a new process that does nothing else: training motion, network,
 controller and test run start from nothing, and the cache is not read. Ends with an
@@ -15,9 +15,9 @@ import itertools
 import sys
 from multiprocessing import get_context
 
+import loads
 import numpy as np
 from delay_noise import (
-    NOISES,
     read_rows,
     rounded,
     test_controllers,
@@ -37,16 +37,38 @@ def compute(row):
     raise LookupError(row)
 
 
-def main(count=40, seed=0):
+def compute_loads(row):
+    """The values of one stored row of loads.csv, from scratch."""
+    settings = loads.read_settings_of(int(row["search"]))
+    name = row["controller"]
+    chosen = dict(settings[loads.ONE_LOAD.get(name, name)])
+    if row["setup"] == "same bandwidth":
+        chosen["bandwidth"] = settings["observer"]["bandwidth"]
+    learned = (int(row["training_seed"]), int(row["seconds"])) if row["seconds"] else ()
+    controller = loads.build(name, chosen, *learned)
+    return rounded(loads.track(controller, float(row["load"]), int(row["motion"])))
+
+
+# name: (stored file, column whose values all get the same number of rows, computation)
+STUDIES = {
+    "delay_noise": ("delay_noise.csv", "noise", compute),
+    "loads": ("loads.csv", "load", compute_loads),
+}
+
+
+def main(count=40, seed=0, study="delay_noise"):
+    count, seed = int(count), int(seed)
+    name, column, function = STUDIES[study]
     rng = np.random.default_rng(seed)
-    rows = read_rows("delay_noise.csv")
-    # The same number from every noise level, so that no part of the map is left out.
+    rows = read_rows(name)
+    # The same number from every value of the column, so that no part is left out.
     picked = []
-    for noise in NOISES:
-        part = [r for r in rows if int(r["noise"]) == noise]
-        picked += [part[i] for i in rng.choice(len(part), count // len(NOISES), replace=False)]
+    groups = sorted({r[column] for r in rows}, key=float)
+    for group in groups:
+        part = [r for r in rows if r[column] == group]
+        picked += [part[i] for i in rng.choice(len(part), count // len(groups), replace=False)]
     with get_context("spawn").Pool(maxtasksperchild=1) as pool:
-        again = pool.map(compute, picked, chunksize=1)
+        again = pool.map(function, picked, chunksize=1)
     wrong, largest = 0, 0.0
     for row, values in zip(picked, again, strict=True):
         pairs = [(float(row[key]), float(value)) for key, value in values.items()]
@@ -60,4 +82,4 @@ def main(count=40, seed=0):
 
 
 if __name__ == "__main__":
-    sys.exit(1 if main(*map(int, sys.argv[1:])) else 0)
+    sys.exit(1 if main(*sys.argv[1:]) else 0)

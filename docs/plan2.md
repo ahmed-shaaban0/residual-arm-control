@@ -66,7 +66,7 @@ Settled before any tuning or test run of milestone 6:
 ## Milestones
 
 - [x] **5. The map of delay and noise.** Simulation options, retuning per cell, observer that knows the delay, combined controller, tests, map figure, first answer to H4.
-- [ ] **6. Learning across loads.** Training over loads, the two ways to train and the physics-based candidate, tests, results against the observer, first answer to H5.
+- [x] **6. Learning across loads.** Training over loads, the two ways to train and the physics-based candidate, tests, results against the observer, first answer to H5.
 - [ ] **7. Contact.** Pushes, detectors, reactions, tests, detection curves, an animation of one push, first answer to H6.
 - [ ] **8. One controller, two arms.** Weighted experts, the second arm, elastic joints, tests, first answers to H7 and H8.
 - [ ] **9. Final runs and second report.** All open cells with ten seeds, statistics, a six-page report `paper/report2.typ` and `paper/report2.pdf`, README with both parts, every number checked against the result files.
@@ -84,6 +84,18 @@ Settled before any tuning or test run of milestone 6:
 - Knowing the delay gives the observer no steady advantage: which version is better changes from cell to cell.
 
 Weak points: at 8 ms and less a repeated search found nearly the same errors except once (14 % worse), at 12 and 20 ms it was up to almost three times worse. Single cells there should not be read closely. A state prediction over the delay, which would help every controller, was not tried.
+
+**H5: not supported, and its explanation is wrong.** Outer-loop features (the candidate with the best development score) against the observer, 160 s of training motion, ten seeds, 20 test motions, loads 0, 0.5, 1, 2, 3 and 4 kg:
+
+- The error is 18 and 5 % higher than the observer's at 0 and 0.5 kg, 6 and 14 % lower at 1 and 2 kg, and 19 and 2 % lower at 3 and 4 kg with intervals that contain zero. No load has an interval above 10 %. With 20 s it is worse up to 2 kg.
+- Ordinary training on all loads gives nearly the same at 2 to 4 kg. At 0 to 1 kg the outer loop is up to 7 % better with 80 s or more and up to 25 % worse with 20 s or less.
+- The same features trained on the 1 kg load with normal friction are as good or better at every load (up to 3 % with 160 s, 12 % with 20 s). Training on one load was not what held the learned controllers back. Settings were tuned for the training on many loads, which favours it.
+- At 3 kg one motion, at 4 kg two, run into the wrist torque limit and carry most of the mean. Leaving out motions in which a controller was at a limit for more than 1 % of the time (chosen after seeing the results), the gain is 13 % at both loads. The verdict does not change.
+- Load estimation has the lowest error at 4 kg and is better than the observer at 3 kg.
+- The ten load parameters: with the settings of the main search they are 9 to 12 % worse than the observer up to 3 kg, and a learned rest changes that by 1 % or less. With the best of three searches for each side they are between 4 % worse and 6 % better. The order of these two against the observer is not settled.
+- Checks: all controllers at the observer's bandwidth give the same picture. In three repeated searches the learned features are always worse than the observer at 0 kg (6 to 18 %) and always better at 2 kg (12 to 20 %). In one of them their other settings equal the observer's, so the difference there is the features alone.
+
+Weak points: the search has many dimensions for the filter and 150 trials do not settle it. Friction and load vary together in the training on many loads, so their effects are not separated. Changes of the load during a motion were not tested.
 
 ## Working rules
 
