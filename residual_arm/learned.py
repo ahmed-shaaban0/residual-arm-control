@@ -67,12 +67,15 @@ class LastLayer:
     """Bayesian linear regression with forgetting on the last layer of a network.
 
     All joints share the features and so the precision matrix. Forgetting pulls the
-    weights back to the trained ones, which are the mean of the prior.
+    weights back to the trained ones, which are the mean of the prior. prior is the
+    precision of each feature; without it all have that of the settings.
     """
 
-    def __init__(self, weights, settings):
+    def __init__(self, weights, settings, prior=None):
         self.start = weights
-        self.prior = settings.prior * np.eye(len(weights))
+        if prior is None:
+            prior = np.full(len(weights), settings.prior)
+        self.prior = np.diag(prior)
         self.keep = np.exp(-settings.window * DT / settings.memory)
         self.reset()
 
