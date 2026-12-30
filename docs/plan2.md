@@ -40,6 +40,17 @@ Settled before any tuning or test run of milestone 5, after a small probe on dev
 
 A third candidate has physics built in: the regressor of the load's ten inertial parameters plus learned features for the rest. Tests at 0 to 4 kg, with the same total seconds of training motion as in the first part.
 
+Settled before any tuning or test run of milestone 6:
+
+- Conditions as in the first part: 4 ms delay, its noise, steady loads of 0, 0.5, 1, 2, 3 and 4 kg on the 20 test motions.
+- Training motions of 5 s, tracked by computed torque, with 5 to 160 s in total and ten training seeds. Each motion has its own load, uniform in 0 to 2 kg with a random centre of mass, and its own friction factor, uniform in 0.5 to 2. A control is trained with the 1 kg load and normal friction only, as in the first part.
+- Controllers: computed torque, load estimation, disturbance observer, ten load parameters plus a torque offset per joint with nothing learned, online last layer on ordinary features, the same on features from the outer loop, and ten load parameters plus offsets plus a learned rest. The rest network is trained with the load of each training motion taken as known.
+- The online last layer has separate priors for its learned features and its constant. With the first one large it is the observer, so learning has to earn its place.
+- The ten parameters and offsets are estimated by a filter with a separate memory and prior for load, offsets and weight of the network.
+- Every controller is tuned by the same search: 150 trials of its online settings, its feedback bandwidth and, if it learns, its network settings (from a fixed list), on four development motions of 6 s with 0, 1 and 2 kg. The score is that of milestone 5 (error, or the error with 4 ms more delay over 1.1). Loads of 3 and 4 kg are not tuned on. Networks in tuning use 160 s of a separate training seed.
+- H5 is judged on the candidate with the lowest development score among the three learned ones, at 160 s of training motion. The gain is 1 minus its mean error over that of the observer, with a bootstrap over test motions and training seeds. The other candidates and 20 s are reported too.
+- Checks: all controllers at the observer's bandwidth, and the whole search repeated twice with other random numbers.
+
 **Contact (H6).** Pushes on the hand and on the forearm, 10 to 40 N, 0.05 to 0.5 s long, from random directions, during motion with an unknown load. Detectors: threshold on the momentum observer (De Luca and Mattone, 2005), on the disturbance observer, on the residual after load estimation, and on the residual after the learned model. Each threshold is set on development motions for one false alarm in ten minutes. Metrics: share of pushes found, delay, and the peak contact force on a stiff obstacle when the arm reacts by stopping or by yielding.
 
 **One controller for everything (H7).** Computed torque, load estimation, observer and learned model as experts. The weights come from the likelihood of the last torque prediction errors, with forgetting (Narendra and Balakrishnan, 1997, for the idea). The forgetting factor is tuned on development motions.
