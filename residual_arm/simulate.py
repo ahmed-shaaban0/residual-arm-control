@@ -24,12 +24,16 @@ class Unstable(FloatingPointError):
     """The arm left the reference by more than the allowed joint error."""
 
 
-def simulate(controller, trajectory, arm, seed=0, change=None, max_error=np.inf):
+def simulate(
+    controller, trajectory, arm, seed=0, change=None, max_error=np.inf, external=None
+):
     """Track the trajectory with the arm described by arm; the seed sets the sensor noise.
 
     change is an optional (time in seconds, ArmParams) pair. From that time on the arm
     has the load and the friction of the new parameters. Unstable is raised as soon as a
-    joint is further than max_error (rad) from the reference.
+    joint is further than max_error (rad) from the reference. external(k, model, data)
+    returns the joint torques of forces from outside at step k; the controller does not
+    see them.
     """
     model = build_model(arm)
     load = Load(model)
@@ -64,6 +68,8 @@ def simulate(controller, trajectory, arm, seed=0, change=None, max_error=np.inf)
         log.q[k], log.qd[k], log.torque[k] = q, qd, command
         delayed = k - arm.delay_steps
         data.qfrc_applied[:] = log.torque[delayed] if delayed >= 0 else hold
+        if external is not None:
+            data.qfrc_applied[:] += external(k, model, data)
         mujoco.mj_step(model, data)
 
     if not np.all(np.isfinite(log.q)):
