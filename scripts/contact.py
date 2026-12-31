@@ -4,6 +4,7 @@
     python scripts/contact.py tune    # results/part2/contact_tuning.csv, contact_settings.json
     python scripts/contact.py test    # results/part2/contact.csv, contact_rates.csv, curves
     python scripts/contact.py react   # results/part2/contact_reaction.csv
+    python scripts/contact.py weak    # results/part2/contact_weak.csv
 """
 
 # isort: off
@@ -32,6 +33,8 @@ DURATION = 10.0  # seconds per motion
 WARM_UP = 2.0  # seconds that are not counted
 PUSH_REPEATS = 8  # pushes per motion and load
 PUSH_LOADS = [0.0, 1.0, 2.0]  # development
+FORCE = (10.0, 40.0)  # N
+WEAK_FORCE = (3.0, 10.0)  # N, added after the first test results
 TEST_LOADS = [0.0, 1.0, 2.0, 3.0]
 FREE = {"tune_free": (4000, 225), "calibration": (5000, 450), "test_free": (6000, 450)}
 APART = round(1.0 / (contact.STRIDE * DT))  # samples; alarms within 1 s count once
@@ -104,10 +107,10 @@ CLASSICAL = [name for name in TUNED if name not in LEARNED]
 # Motions.
 
 
-def draw_push(seed, load, repeat):
+def draw_push(seed, load, repeat, force_range=FORCE):
     rng = np.random.default_rng([seed, round(10 * load), repeat, 31])
     direction = rng.standard_normal(3)
-    force = rng.uniform(10.0, 40.0) * direction / np.linalg.norm(direction)
+    force = rng.uniform(*force_range) * direction / np.linalg.norm(direction)
     return contact.Push(
         round(float(rng.uniform(3.0, 9.0)), 3),
         round(float(rng.uniform(0.05, 0.5)), 3),
@@ -131,7 +134,8 @@ SPLITS = ["tune_push", "tune_free", "calibration", "test_push", "test_free"]
 
 
 def pushes(split):
-    return [draw_push(*trial) for trial in trials(split)]
+    force_range = WEAK_FORCE if split == "test_weak" else FORCE
+    return [draw_push(*trial, force_range) for trial in trials(split)]
 
 
 def driver():
@@ -141,10 +145,10 @@ def driver():
     return DisturbanceObserver(bandwidth, OnlineSettings(**settings))
 
 
-def record_one(trial, pushed, external=None, controller=None):
+def record_one(trial, push=None, external=None, controller=None):
     seed, load, repeat = trial
-    if external is None and pushed:
-        external = contact.Pushing(draw_push(*trial))
+    if push is not None:
+        external = contact.Pushing(push)
     noise_seed = [seed, round(10 * load), repeat, 7]
     return simulate(
         controller or driver(),
@@ -162,11 +166,13 @@ def preparer():
 
 def record_job(job):
     split, index = job
-    return preparer()(record_one(trials(split)[index], split.endswith("push")))
+    pushed = split in ("tune_push", "test_push", "test_weak")
+    push = pushes(split)[index] if pushed else None
+    return preparer()(record_one(trials(split)[index], push))
 
 
-def record():
-    for split in SPLITS:
+def record(splits=SPLITS):
+    for split in splits:
         folder = CACHE / split
         if folder.exists():
             continue
@@ -542,7 +548,7 @@ def contact_run(seed, load, alarm_step=None, reaction="none"):
     point, normal, start = obstacle(seed)
     wall = contact.Wall(point, normal, start, round(DURATION / DT))
     controller = driver() if alarm_step is None else Reacting(alarm_step, reaction)
-    run = record_one((seed, load, 0), False, wall, controller)
+    run = record_one((seed, load, 0), external=wall, controller=controller)
     return run, wall.force
 
 
@@ -617,6 +623,44 @@ def react():
     write_csv(PART2 / "contact_reaction.csv", [r for rows in results for r in rows])
 
 
+# Weaker pushes than planned: all detectors found most of the planned ones.
+
+
+def weak_job(row):
+    """One detector with its settings and threshold on the weaker pushes."""
+    name, seed = row["detector"], row["training_seed"]
+    chosen = read_settings_of(name, row["search"])
+    values = signal(name, chosen, "test_weak", int(seed) if seed else DEVELOPMENT)
+    spread = np.array([float(v) for v in row["spread"].split()])
+    values = contact.statistic(values, spread, chosen["combine"])
+    weak = pushes("test_weak")
+    out = []
+    for label, key in (("development", "threshold"), ("equal rate", "matched_threshold")):
+        delays = contact.detections(values, float(row[key]), ends(), weak)
+        for (motion, load, repeat), delay in zip(trials("test_weak"), delays, strict=True):
+            out.append((label, motion, load, repeat, delay))
+    return [
+        {
+            "detector": name,
+            "training_seed": seed,
+            "thresholds": label,
+            "load": load,
+            "motion": motion,
+            "repeat": repeat,
+            "delay_s": "" if np.isnan(delay) else round(float(delay), 4),
+        }
+        for label, motion, load, repeat, delay in out
+    ]
+
+
+def weak():
+    record(["test_weak"])
+    rows = [r for r in read_rows("contact_rates.csv") if int(r["search"]) == SEARCHES[0]]
+    with Pool() as pool:
+        results = pool.map(weak_job, rows, chunksize=1)
+    write_csv(PART2 / "contact_weak.csv", [r for part in results for r in part])
+
+
 def read_rows(name):
     with (PART2 / name).open() as file:
         return list(csv.DictReader(file))
@@ -624,4 +668,5 @@ def read_rows(name):
 
 if __name__ == "__main__":
     CACHE.mkdir(parents=True, exist_ok=True)
-    {"record": record, "tune": tune, "test": test, "react": react}[sys.argv[1]]()
+    stages = {"record": record, "tune": tune, "test": test, "react": react, "weak": weak}
+    stages[sys.argv[1]]()

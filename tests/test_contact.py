@@ -1,4 +1,6 @@
+import sys
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -10,6 +12,8 @@ from residual_arm.payload import EstimatorSettings, LoadEstimator
 from residual_arm.physics import Filter, FilterSettings
 from residual_arm.simulate import simulate
 from residual_arm.trajectory import random_trajectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 MOTION = random_trajectory(7, 3.0)
 PUSH = contact.Push(2.0, 0.3, (25.0, 0.0, 10.0))
@@ -116,3 +120,25 @@ def test_online_signal_matches_the_last_layer_class():
         missing[None], features[None], mean, std, start, 16, 0.1, prior
     )[0, 40]
     np.testing.assert_allclose(out, missing[40] - mean - std * (features[40] @ layer.weights))
+
+
+def test_splits_share_no_motion_and_stay_away_from_training():
+    import contact as study
+
+    motions = {name: {seed for seed, _, _ in study.trials(name)} for name in study.SPLITS}
+    development = motions["tune_push"] | motions["tune_free"] | motions["calibration"]
+    assert not development & (motions["test_push"] | motions["test_free"])
+    assert not motions["tune_push"] & motions["tune_free"]
+    assert not motions["tune_free"] & motions["calibration"]
+    assert max(set().union(*motions.values())) < 10000  # training motions start here
+
+
+def test_reaction_leaves_everything_before_the_alarm_unchanged(pushed):
+    import contact as study
+
+    arm = with_load(TRUE_ARM, 1.0)
+    push = contact.Pushing(PUSH)
+    stopped = simulate(study.Reacting(1100, "stop"), MOTION, arm, 3, external=push)
+    before = simulate(study.driver(), MOTION, arm, 3, external=push)
+    assert np.array_equal(stopped.torque[:1100], before.torque[:1100])
+    assert np.abs(stopped.torque[1100] - before.torque[1100]).max() > 0.1

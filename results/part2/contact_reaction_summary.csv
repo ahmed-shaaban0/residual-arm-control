@@ -1,0 +1,22 @@
+detector,reaction,contacts,peak_n_median,held_n_median,held_n_mean,alarm_delay_s_median,no_alarm,alarm_before_contact
+,none,80,249.1,103.0,136.2,,0,0
+at first contact,stop,80,69.2,2.4,2.8,0.0,0,0
+at first contact,yield,80,88.9,0.0,1.1,0.0,0,0
+momentum,stop,80,88.5,11.4,22.1,0.008,0,5
+momentum,yield,80,92.9,0.0,2.6,0.008,0,5
+momentum_plain,stop,80,99.3,13.6,20.4,0.012,0,13
+momentum_plain,yield,80,92.4,0.0,1.4,0.012,0,13
+observer,stop,80,97.2,13.0,24.1,0.01,0,4
+observer,yield,80,99.2,0.0,2.2,0.01,0,4
+observer_plain,stop,80,98.0,13.6,18.9,0.012,0,12
+observer_plain,yield,80,92.7,0.0,1.4,0.012,0,12
+load,stop,80,88.5,10.3,16.1,0.008,0,3
+load,yield,80,94.6,0.0,1.5,0.008,0,3
+ten,stop,80,91.8,12.8,15.1,0.01,0,3
+ten,yield,80,92.6,0.0,1.0,0.01,0,3
+net,stop,80,92.7,11.4,11.8,0.008,0,2
+net,yield,80,95.9,0.0,1.0,0.008,0,2
+online,stop,80,95.3,13.0,18.2,0.01,0,3
+online,yield,80,100.3,0.0,3.0,0.01,0,3
+ten_net,stop,80,97.2,13.1,14.0,0.01,0,0
+ten_net,yield,80,99.6,0.0,0.9,0.01,0,0

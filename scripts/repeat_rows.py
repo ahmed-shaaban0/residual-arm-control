@@ -1,6 +1,6 @@
 """Draw stored result rows at random, compute them again and compare them.
 
-    python scripts/repeat_rows.py [number of rows] [seed] [delay_noise | loads]
+    python scripts/repeat_rows.py [number of rows] [seed] [delay_noise | loads | contact]
 
 Every row is computed in a new process that does nothing else: training motion, network,
 controller and test run start from nothing, and the cache is not read. Ends with an
@@ -15,6 +15,7 @@ import itertools
 import sys
 from multiprocessing import get_context
 
+import contact as detection
 import loads
 import numpy as np
 from delay_noise import (
@@ -49,10 +50,37 @@ def compute_loads(row):
     return rounded(loads.track(controller, float(row["load"]), int(row["motion"])))
 
 
+def compute_contact(row):
+    """The delay of one stored row of contact.csv, from a new run and a new network.
+
+    The threshold and the spread of each joint are read from contact_rates.csv.
+    """
+    name, seed, search = row["detector"], row["training_seed"], int(row["search"])
+    key = (row["search"], name, seed)
+    rates = next(
+        r
+        for r in detection.read_rows("contact_rates.csv")
+        if (r["search"], r["detector"], r["training_seed"]) == key
+    )
+    trial = (int(row["motion"]), float(row["load"]), int(row["repeat"]))
+    push = detection.draw_push(*trial)
+    data = detection.preparer()(detection.record_one(trial, push))
+    for field, value in data.items():
+        detection.SHARED["again", field] = value[None]
+    chosen = detection.read_settings_of(name, search)
+    values = detection.signal(name, chosen, "again", int(seed) if seed else detection.DEVELOPMENT)
+    spread = np.array([float(v) for v in rates["spread"].split()])
+    values = detection.contact.statistic(values, spread, chosen["combine"])
+    threshold = float(rates["threshold"])
+    delay = detection.contact.detections(values, threshold, detection.ends(), [push])[0]
+    return {"delay_s": float(round(delay, 4))}
+
+
 # name: (stored file, column whose values all get the same number of rows, computation)
 STUDIES = {
     "delay_noise": ("delay_noise.csv", "noise", compute),
     "loads": ("loads.csv", "load", compute_loads),
+    "contact": ("contact.csv", "load", compute_contact),
 }
 
 
@@ -71,9 +99,10 @@ def main(count=40, seed=0, study="delay_noise"):
         again = pool.map(function, picked, chunksize=1)
     wrong, largest = 0, 0.0
     for row, values in zip(picked, again, strict=True):
-        pairs = [(float(row[key]), float(value)) for key, value in values.items()]
+        pairs = [(float(row[key] or "nan"), float(value)) for key, value in values.items()]
         gaps = [0.0 if np.isnan(a) and np.isnan(b) else abs(a - b) for a, b in pairs]
-        largest = np.fmax(largest, np.nanmax(gaps))
+        gaps = [np.inf if np.isnan(g) else g for g in gaps]
+        largest = max(largest, max(gaps))
         if not all(gap <= TOLERANCE for gap in gaps):
             wrong += 1
             print("differs:", dict(itertools.islice(row.items(), 8)), pairs)

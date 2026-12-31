@@ -2,7 +2,8 @@
 
 Values are means over pushes, and over training seeds for learned detectors. The 95 %
 intervals resample test motions (and training seeds), paired between detectors.
-Writes results/part2/contact_summary.csv, contact_h6.csv, contact_reaction_summary.csv
+Writes results/part2/contact_summary.csv, contact_h6.csv, contact_weak_summary.csv,
+contact_counterpart.csv, contact_reaction_summary.csv
 and docs/figures/contact.png.
 """
 
@@ -48,7 +49,7 @@ class Delays:
         for r in read_rows("contact.csv"):
             self.rows.setdefault((int(r["search"]), r["detector"]), []).append(r)
 
-    def __call__(self, search, name, column="delay_s", where=lambda r: True):
+    def __call__(self, search, name, column="delay_s"):
         rows = self.rows[search, name]
         seeds = sorted({r["training_seed"] for r in rows})
         motions = sorted({r["motion"] for r in rows})
@@ -59,12 +60,16 @@ class Delays:
                     [
                         float(r[column]) if r[column] else np.nan
                         for r in rows
-                        if r["training_seed"] == seed and r["motion"] == motion and where(r)
+                        if r["training_seed"] == seed and r["motion"] == motion
                     ]
                     for motion in motions
                 ]
             )
         return np.array(out)
+
+    def share(self, search, name, where):
+        """Share found among the pushes for which where(row) holds."""
+        return float(np.mean([bool(r["delay_s"]) for r in self.rows[search, name] if where(r)]))
 
 
 def resamples(seeds, motions):
@@ -122,11 +127,11 @@ def summary(delays):
                 10 * float(np.mean([int(r["test_alarms"]) for r in own])) / minutes, 3
             )
             for load in ("0", "1", "2", "3"):
-                values = delays(search, name, where=lambda r, v=load: float(r["load"]) == float(v))
-                row[f"found_{load}kg"] = round(share_found(values)[0], 4)
+                part = delays.share(search, name, lambda r, v=load: float(r["load"]) == float(v))
+                row[f"found_{load}kg"] = round(part, 4)
             for place in ("hand", "forearm"):
-                values = delays(search, name, where=lambda r, v=place: r["place"] == v)
-                row[f"found_{place}"] = round(share_found(values)[0], 4)
+                part = delays.share(search, name, lambda r, v=place: r["place"] == v)
+                row[f"found_{place}"] = round(part, 4)
             rows.append(row)
     write_csv(PART2 / "contact_summary.csv", rows)
     return rows
@@ -172,6 +177,60 @@ def hypothesis(delays):
     return rows
 
 
+def counterpart(delays):
+    """What the learned rest adds to the same filter without it."""
+    rows = []
+    for search in SEARCHES:
+        for label, column in THRESHOLDS.items():
+            gain, change = compare(delays, search, "ten_net", "ten", column)
+            rows.append(
+                {
+                    "search": search,
+                    "thresholds": label,
+                    **rounded("found_gain", gain),
+                    **rounded("delay_change_s", change),
+                }
+            )
+    write_csv(PART2 / "contact_counterpart.csv", rows)
+    return rows
+
+
+def weak_summary():
+    """Share found and delay on the pushes of 3 to 10 N, and against the learned detector."""
+    values = {}
+    for r in read_rows("contact_weak.csv"):
+        key = (r["detector"], r["thresholds"])
+        cell = values.setdefault(key, {}).setdefault((r["training_seed"], r["motion"]), [])
+        cell.append(float(r["delay_s"]) if r["delay_s"] else np.nan)
+    arrays = {}
+    for key, cells in values.items():
+        seeds = sorted({s for s, _ in cells})
+        motions = sorted({m for _, m in cells})
+        arrays[key] = np.array([[cells[s, m] for m in motions] for s in seeds])
+    learned = chosen_by_development(SEARCHES[0], list(LEARNED))
+    rows = []
+    for (name, label), own in arrays.items():
+        a, b = np.broadcast_arrays(arrays[learned, label], own)
+        gain = (~np.isnan(a)).sum(axis=2) - (~np.isnan(b)).sum(axis=2).astype(float)
+        both = ~np.isnan(a) & ~np.isnan(b)
+        change = np.where(both, np.nan_to_num(a) - np.nan_to_num(b), 0.0).sum(axis=2)
+        rows.append(
+            {
+                "detector": name,
+                "thresholds": label,
+                **rounded("found", share_found(own)),
+                **rounded("delay_s", mean_delay(own)),
+                "learned": learned,
+                **rounded(
+                    "learned_found_gain", interval(gain, np.full(gain.shape, a.shape[2]))
+                ),
+                **rounded("learned_delay_change_s", interval(change, both.sum(axis=2))),
+            }
+        )
+    write_csv(PART2 / "contact_weak_summary.csv", rows)
+    return rows
+
+
 def reaction_summary():
     rows = read_rows("contact_reaction.csv")
     out = []
@@ -213,17 +272,12 @@ def figure(delays):
                 for x in rates
             ]
             axis.plot(rates, values, color=color, linestyle=line, linewidth=2, label=label)
-        forces = [(10, 20), (20, 30), (30, 40)]
         shares = [
             100
-            * share_found(
-                delays(
-                    SEARCHES[0],
-                    name,
-                    where=lambda r, lo=lo, hi=hi: lo <= float(r["force_n"]) < hi + 1e-9,
-                )
-            )[0]
-            for lo, hi in forces
+            * delays.share(
+                SEARCHES[0], name, lambda r, lo=lo: lo <= float(r["force_n"]) < lo + 10
+            )
+            for lo in (10, 20, 30)
         ]
         axes[2].plot(
             [15, 25, 35], shares, color=color, marker=marker, linestyle=line, linewidth=2
@@ -236,7 +290,7 @@ def figure(delays):
     axes[0].set_ylabel("Pushes found (%)")
     axes[1].set_ylabel("Mean delay of the found pushes (ms)")
     axes[2].set_xlabel("Force of the push (N)")
-    axes[2].set_ylabel("Pushes found (%) at the development threshold")
+    axes[2].set_ylabel("Pushes found (%), development threshold")
     axes[2].set_xticks([15, 25, 35], ["10 to 20", "20 to 30", "30 to 40"])
     for axis in axes:
         axis.grid(color="#000000", alpha=0.08)
@@ -256,6 +310,10 @@ def main():
     for row in hypothesis(delays):
         if row["best_other"]:
             print(row)
+    for row in counterpart(delays):
+        print(*row.values())
+    for row in weak_summary():
+        print(*row.values())
     for row in reaction_summary():
         print(*row.values())
     figure(delays)
