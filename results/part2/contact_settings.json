@@ -1,0 +1,263 @@
+{
+ "5": {
+  "momentum": {
+   "baseline": 0.02,
+   "gain": 25.57,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "rms",
+   "development_score": 0.9413
+  },
+  "momentum_plain": {
+   "gain": 67.06,
+   "combine": "max",
+   "development_score": 0.379
+  },
+  "observer": {
+   "baseline": 0.02502,
+   "memory": 0.01198,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "rms",
+   "window": 16,
+   "development_score": 0.9514
+  },
+  "observer_plain": {
+   "memory": 0.005965,
+   "combine": "max",
+   "window": 8,
+   "development_score": 0.4068
+  },
+  "load": {
+   "baseline": 0.4423,
+   "memory": 10.59,
+   "noise": 0.1011,
+   "use_baseline": false,
+   "gap": 12,
+   "combine": "max",
+   "window": 16,
+   "development_score": 0.9321
+  },
+  "ten": {
+   "baseline": 0.1136,
+   "load_memory": 1.963,
+   "load_std": 8.743,
+   "offset_memory": 0.002078,
+   "offset_std": 96.92,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "max",
+   "window": 32,
+   "development_score": 0.9542
+  },
+  "net": {
+   "baseline": 0.0334,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "rms",
+   "window": 16,
+   "network": 10,
+   "development_score": 0.9521
+  },
+  "online": {
+   "baseline": 0.3612,
+   "memory": 0.272,
+   "prior": 0.9677,
+   "constant_prior": 0.003796,
+   "use_baseline": true,
+   "gap": 12,
+   "combine": "max",
+   "window": 16,
+   "network": 10,
+   "development_score": 0.9615
+  },
+  "ten_net": {
+   "baseline": 0.3958,
+   "load_memory": 0.5781,
+   "load_std": 9.753,
+   "offset_memory": 0.005801,
+   "offset_std": 19.43,
+   "net_std": 0.08662,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "max",
+   "window": 32,
+   "network": 9,
+   "development_score": 0.953
+  }
+ },
+ "6": {
+  "momentum": {
+   "baseline": 0.02254,
+   "gain": 28.9,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "rms",
+   "development_score": 0.9412
+  },
+  "momentum_plain": {
+   "gain": 66.86,
+   "combine": "max",
+   "development_score": 0.379
+  },
+  "observer": {
+   "baseline": 0.03648,
+   "memory": 0.02527,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "max",
+   "window": 8,
+   "development_score": 0.9504
+  },
+  "observer_plain": {
+   "memory": 0.006027,
+   "combine": "max",
+   "window": 8,
+   "development_score": 0.4068
+  },
+  "load": {
+   "baseline": 0.06016,
+   "memory": 0.3704,
+   "noise": 0.03766,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "max",
+   "window": 32,
+   "development_score": 0.9466
+  },
+  "ten": {
+   "baseline": 0.1068,
+   "load_memory": 12.49,
+   "load_std": 2.445,
+   "offset_memory": 0.2662,
+   "offset_std": 40.32,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "max",
+   "window": 32,
+   "development_score": 0.9545
+  },
+  "net": {
+   "baseline": 0.02,
+   "use_baseline": true,
+   "gap": 12,
+   "combine": "max",
+   "window": 16,
+   "network": 11,
+   "development_score": 0.9403
+  },
+  "online": {
+   "baseline": 0.2471,
+   "memory": 0.3187,
+   "prior": 0.4151,
+   "constant_prior": 0.02615,
+   "use_baseline": true,
+   "gap": 12,
+   "combine": "max",
+   "window": 16,
+   "network": 5,
+   "development_score": 0.9599
+  },
+  "ten_net": {
+   "baseline": 0.04791,
+   "load_memory": 13.53,
+   "load_std": 0.07104,
+   "offset_memory": 0.003222,
+   "offset_std": 0.1121,
+   "net_std": 0.001606,
+   "use_baseline": true,
+   "gap": 12,
+   "combine": "max",
+   "window": 16,
+   "network": 11,
+   "development_score": 0.9666
+  }
+ },
+ "7": {
+  "momentum": {
+   "baseline": 0.02,
+   "gain": 25.87,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "rms",
+   "development_score": 0.9413
+  },
+  "momentum_plain": {
+   "gain": 67.25,
+   "combine": "max",
+   "development_score": 0.379
+  },
+  "observer": {
+   "baseline": 0.02,
+   "memory": 0.002917,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "rms",
+   "window": 32,
+   "development_score": 0.9509
+  },
+  "observer_plain": {
+   "memory": 0.005518,
+   "combine": "max",
+   "window": 8,
+   "development_score": 0.4068
+  },
+  "load": {
+   "baseline": 4.996,
+   "memory": 1.883,
+   "noise": 0.1506,
+   "use_baseline": false,
+   "gap": 60,
+   "combine": "max",
+   "window": 16,
+   "development_score": 0.9324
+  },
+  "ten": {
+   "baseline": 2.244,
+   "load_memory": 3.281,
+   "load_std": 4.531,
+   "offset_memory": 0.002136,
+   "offset_std": 30.28,
+   "use_baseline": false,
+   "gap": 12,
+   "combine": "max",
+   "window": 32,
+   "development_score": 0.9387
+  },
+  "net": {
+   "baseline": 0.02299,
+   "use_baseline": true,
+   "gap": 3,
+   "combine": "rms",
+   "window": 32,
+   "network": 10,
+   "development_score": 0.9492
+  },
+  "online": {
+   "baseline": 0.213,
+   "memory": 0.2881,
+   "prior": 0.3868,
+   "constant_prior": 0.005335,
+   "use_baseline": true,
+   "gap": 12,
+   "combine": "max",
+   "window": 16,
+   "network": 5,
+   "development_score": 0.96
+  },
+  "ten_net": {
+   "baseline": 4.211,
+   "load_memory": 0.2119,
+   "load_std": 0.8525,
+   "offset_memory": 0.008607,
+   "offset_std": 1.237,
+   "net_std": 0.001,
+   "use_baseline": false,
+   "gap": 30,
+   "combine": "rms",
+   "window": 32,
+   "network": 1,
+   "development_score": 0.961
+  }
+ }
+}
