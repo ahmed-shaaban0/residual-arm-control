@@ -24,7 +24,9 @@ import json
 import math
 import re
 
+import contact
 import numpy as np
+from analyze_contact import NAMED
 from experiments import CHANGES, FASTER, SECONDS, SWITCH, TRAINING_SEEDS
 from tune import GRID
 from tune_learned import GATE_COST, NETWORK_GRID, ONLINE_GRID
@@ -388,6 +390,86 @@ def report_phrases():
     ]
 
 
+def contact_phrases():
+    """The section of the README on pushes, from results/part2/contact_*.csv."""
+    first = str(contact.SEARCHES[0])
+    rows = {
+        r["detector"]: r for r in read_csv("part2/contact_summary.csv") if r["search"] == first
+    }
+    labels = {
+        "momentum_plain": "Momentum observer, as it is",
+        "observer_plain": "Disturbance observer, as it is",
+        "momentum": "Momentum observer, slow average removed",
+        "observer": "Disturbance observer, slow average removed",
+        "load": "Load estimation",
+        "ten": "Ten load parameters",
+        "net": "Fixed network",
+        "online": "Online last layer",
+        "ten_net": "Parameters and a learned rest",
+    }
+    phrases = [
+        f"| {label} | {100 * float(rows[n]['found_development']):.1f} % "
+        f"| {1000 * float(rows[n]['delay_s_development']):.0f} ms "
+        f"| {float(rows[n]['test_alarms_per_10_min']):.1f} |"
+        for n, label in labels.items()
+    ]
+    test = len(TEST_SEEDS) * len(contact.TEST_LOADS) * contact.PUSH_REPEATS
+    low, high = contact.FORCE
+    phrases += [
+        f"with {low:.0f} to {high:.0f} N for 0.05 to 0.5 s",
+        "one false alarm in ten minutes",
+        f"{test} test pushes, loads of 0 to {max(contact.TEST_LOADS):g} kg",
+        "False alarms in 10 minutes |",
+    ]
+
+    h6 = {
+        r["other"]: r
+        for r in read_csv("part2/contact_h6.csv")
+        if r["search"] == first and r["thresholds"] == "development"
+    }
+    best = next(r for r in h6.values() if r["best_other"] == "1")
+    require(best["learned"] == "online" and best["other"] == "ten")
+    require(float(best["found_gain_low"]) < 0 < float(best["found_gain_high"]))
+    others = [h6[n] for n in NAMED]
+    gains = [100 * float(r["found_gain"]) for r in others]
+    later = [1000 * float(r["delay_change_s"]) for r in others]
+    phrases += [
+        f"{-1000 * float(best['delay_change_s']):.0f} ms earlier",
+        f"finds {min(gains):.0f} to {max(gains):.0f} points more",
+        f"{min(later):.0f} to {max(later):.0f} ms later",
+    ]
+
+    main = [n for n in labels if not n.endswith("_plain")]
+    alarms = [float(rows[n]["test_alarms_per_10_min"]) for n in main]
+    phrases.append(f"give {min(alarms):.0f} to {max(alarms):.0f} false alarms in ten minutes")
+    for r in read_csv("part2/contact_rates.csv"):
+        if r["search"] == first and r["detector"] in main:
+            require(int(r["test_alarms_3kg"]) > 0.5 * int(r["test_alarms"]))
+    phrases.append("most of them with 3 kg")
+
+    weak = {
+        r["detector"]: 100 * float(r["found"])
+        for r in read_csv("part2/contact_weak_summary.csv")
+        if r["thresholds"] == "development" and r["detector"] in main
+    }
+    require(max(weak, key=weak.get) == "ten_net")
+    low, high = contact.WEAK_FORCE
+    phrases.append(
+        f"With {low:.0f} to {high:.0f} N (added after the results above) they find "
+        f"{min(weak.values()):.0f} to {max(weak.values()):.0f} %"
+    )
+    phrases.append(f"{weak['ten_net']:.0f} % against {weak['ten']:.0f} % without it")
+
+    reaction = read_csv("part2/contact_reaction_summary.csv")
+    none = next(r for r in reaction if r["reaction"] == "none")
+    peaks = [float(r["peak_n_median"]) for r in reaction if r["detector"] in labels]
+    phrases.append(
+        f"falls from {float(none['peak_n_median']):.0f} N to between "
+        f"{min(peaks):.0f} and {max(peaks):.0f} N"
+    )
+    return phrases
+
+
 def readme_text():
     text = (ROOT / "README.md").read_text()
     text = re.sub(r"```.*?```", " ", text, flags=re.S)  # commands
@@ -427,7 +509,7 @@ def main():
     require(TRAINING_DURATION == SECONDS[0] and len(TRAINING_SEEDS) == 10)
     require(len(VALIDATION_SEEDS) == 10 and HARMONICS == 3 and EstimatorSettings().lag == 0)
     statements()
-    problems = check("README.md", readme_text(), readme_phrases())
+    problems = check("README.md", readme_text(), readme_phrases() + contact_phrases())
     problems += check("report.typ", report_text(), report_phrases())
     if problems:
         raise SystemExit("\n".join(problems))

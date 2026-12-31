@@ -170,3 +170,30 @@
 **Open**
 
 - The filter's results depend on the search. 3 and 4 kg means hang on one or two motions at the torque limit.
+
+## 2026-12-31: milestone 7, contact
+
+**Done**
+
+- `residual_arm/contact.py` (pushes, obstacle, seven detectors on many runs at once), `scripts/contact.py`, `analyze_contact.py`, `animate_contact.py`. `simulate` takes forces from outside. Protocol written into the plan before tuning. 100 trials per detector, three searches, ten training seeds for the learned ones.
+
+**Main numbers** (share found, mean delay; 10 to 40 N)
+
+- Momentum 96.6 %, 30 ms. Disturbance observer 97.5 %, 32 ms. Ten load parameters 98.6 %, 43 ms. Online last layer 98.6 %, 37 ms. Parameters and learned rest 99.4 %, 44 ms.
+- H6 rule met in all three searches, gain small. Details in the plan.
+
+**Checks**
+
+- `repeat_rows.py 40 0 contact`: 40 delays computed again from new runs and networks, all equal (thresholds read from the stored file).
+- Tuning, calibration, test and training motions do not overlap (tested). No detector sample changes when the run is cut short (tested). Batched estimators match the controller classes (tested).
+- Baselines were a risk: without removing a slow average the observers would have looked far worse (47 %). Every detector got the same post-processing.
+- The best baseline time constants of momentum observer and network lie at the lower end of the range; widening it on development data changed the score by less than 0.002.
+
+**Changes after seeing results**
+
+- Pushes of 3 to 10 N, because the planned ones are found almost always. Settings and thresholds unchanged.
+
+**Open**
+
+- False alarms on the test motions are 3 to 7 times the intended rate, mostly at 3 kg.
+- The animation was rendered with OSMesa and PyOpenGL 3.1.9.

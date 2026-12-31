@@ -79,7 +79,7 @@ Settled before any tuning or test run of milestone 7:
 
 - [x] **5. The map of delay and noise.** Simulation options, retuning per cell, observer that knows the delay, combined controller, tests, map figure, first answer to H4.
 - [x] **6. Learning across loads.** Training over loads, the two ways to train and the physics-based candidate, tests, results against the observer, first answer to H5.
-- [ ] **7. Contact.** Pushes, detectors, reactions, tests, detection curves, an animation of one push, first answer to H6.
+- [x] **7. Contact.** Pushes, detectors, reactions, tests, detection curves, an animation of one push, first answer to H6.
 - [ ] **8. One controller, two arms.** Weighted experts, the second arm, elastic joints, tests, first answers to H7 and H8.
 - [ ] **9. Final runs and second report.** All open cells with ten seeds, statistics, a six-page report `paper/report2.typ` and `paper/report2.pdf`, README with both parts, every number checked against the result files.
 
@@ -108,6 +108,19 @@ Weak points: at 8 ms and less a repeated search found nearly the same errors exc
 - Checks: all controllers at the observer's bandwidth give the same picture. In three repeated searches the learned features are always worse than the observer at 0 kg (6 to 18 %) and always better at 2 kg (12 to 20 %). In one of them their other settings equal the observer's, so the difference there is the features alone.
 
 Weak points: the search has many dimensions for the filter and 150 trials do not settle it. Friction and load vary together in the training on many loads, so their effects are not separated. Changes of the load during a motion were not tested.
+
+**H6: the rule is met, without a gain that matters.** 640 test pushes of 10 to 40 N, loads of 0 to 3 kg, thresholds from development (share found, mean delay of the found ones):
+
+- Momentum observer 96.6 %, 30 ms. Disturbance observer 97.5 %, 32 ms. Load estimation 96.4 %, 32 ms. Ten load parameters 98.6 %, 43 ms. Fixed network 96.1 %, 32 ms. Online last layer 98.6 %, 37 ms. Parameters and a learned rest 99.4 %, 44 ms.
+- The learned detector with the best development score (online last layer) against the best without learning (ten load parameters): the same share (difference 0.0 points, interval -0.8 to 0.9), 6 ms earlier (4 to 8). At equal false alarms on the test motions: 0.1 points (-0.7 to 0.9) and 7 ms (5 to 10). Both repeated searches also meet the rule: once 12 ms earlier than the ten parameters, once 1.4 points (0.4 to 2.6) more than the disturbance observer.
+- It does not beat every detector without learning in both measures. Against the momentum observer, the disturbance observer and load estimation it finds 1 to 2 points more and is 3 to 5 ms later.
+- The learned rest, added to the ten parameters, finds 0.5 to 2.5 points more in the three searches, with intervals above zero in one of them at the development thresholds.
+- "The observer alone cannot tell a push from a load" is wrong. Without a baseline removed the observers find 47 % at 20 false alarms in ten minutes, with a slow average removed 97 and 98 %.
+- Thresholds from loads of 0 to 2 kg give 3 to 7 false alarms in ten minutes on the test motions instead of one, mostly with 3 kg. The plain observers give 20.
+- Weaker pushes of 3 to 10 N, added after these results with all settings and thresholds unchanged: 55 % for parameters and learned rest, 51 % online last layer, 49 % ten parameters, 47 % load estimation, 46 % disturbance observer, 39 % momentum observer, 38 % fixed network.
+- Obstacle (80 test contacts): median peak force 249 N without a reaction, 88 to 100 N when the arm stops or yields after any detector's alarm. Force 0.3 to 0.5 s after contact: 103 N, then 10 to 14 N stopping and 0 N yielding. A reaction at the instant of contact gives 69 N peak stopping and 89 N yielding.
+
+Weak points: at 10 to 40 N almost every detector finds almost everything, so the planned comparison is close to its ceiling. Which learned detector has the best development score changes between searches. One simulated obstacle, one kind of push, and the arm knows its delay exactly. Delays are resolved to 8 ms. Thresholds rest on six alarms in an hour of motion.
 
 ## Working rules
 

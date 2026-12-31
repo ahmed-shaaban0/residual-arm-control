@@ -84,6 +84,34 @@ Hand error in mm with 160 s of training motion, features from an outer loop over
 
 Details are in [the plan](docs/plan2.md), all gains with their intervals in [the table of gains](results/part2/loads_h5.csv).
 
+## Feeling a push
+
+The arm moves with a load that it does not know and is pushed on the hand or the forearm with 10 to 40 N for 0.05 to 0.5 s. A detector raises an alarm when the torque that its model cannot explain passes a threshold, set on development motions for one false alarm in ten minutes. The hypothesis (H6) was that a learned model of the ordinary torque finds pushes earlier or misses fewer.
+
+640 test pushes, loads of 0 to 3 kg:
+
+| Detector | Pushes found | Mean delay | False alarms in 10 minutes |
+|---|---|---|---|
+| Momentum observer, as it is | 46.7 % | 64 ms | 20.2 |
+| Disturbance observer, as it is | 47.3 % | 61 ms | 20.2 |
+| Momentum observer, slow average removed | 96.6 % | 30 ms | 6.7 |
+| Disturbance observer, slow average removed | 97.5 % | 32 ms | 5.8 |
+| Load estimation | 96.4 % | 32 ms | 6.3 |
+| Ten load parameters | 98.6 % | 43 ms | 6.0 |
+| Fixed network | 96.1 % | 32 ms | 2.9 |
+| Online last layer | 98.6 % | 37 ms | 5.1 |
+| Parameters and a learned rest | 99.4 % | 44 ms | 3.3 |
+
+![Pushes found and delay against the rate of false alarms](docs/figures/contact.png)
+
+- **The observer can tell a push from a load** once a slow average is removed from its signal. We had written that it cannot.
+- **The rule for H6 is met, but the gain is too small to matter.** The learned detector with the best development score (online last layer) finds as many pushes as the best one without learning (ten load parameters), 6 ms earlier. It finds 1 to 2 points more than the two observers and load estimation, 3 to 5 ms later.
+- **The thresholds do not hold on new loads.** The test motions give 3 to 7 false alarms in ten minutes instead of one, most of them with 3 kg.
+- **Weaker pushes separate the detectors more.** With 3 to 10 N (added after the results above) they find 38 to 55 %; the learned rest gives the most, 55 % against 49 % without it.
+- **Reacting helps, whichever detector raises the alarm.** Against a stiff obstacle the median peak force falls from 249 N to between 88 and 100 N, by stopping or by yielding.
+
+![A push of the arm and the signals of three detectors](docs/figures/push.gif)
+
 ## How it works
 
 The arm has seven joints and is close to a Franka Panda in layout, masses and torque limits. It is simulated in MuJoCo with torque control at 500 Hz. Controllers know a nominal model; the true arm differs from it as described above and in [the plan](docs/plan.md).
@@ -129,6 +157,9 @@ python scripts/delay_noise.py tune     # delay and noise; then test, margin, swa
 python scripts/analyze_delay_noise.py
 python scripts/loads.py tune          # training on many loads; then test (about 2 hours in all)
 python scripts/analyze_loads.py
+python scripts/contact.py record       # pushes; then tune, test, react, weak (about 1 hour in all)
+python scripts/analyze_contact.py
+MUJOCO_GL=osmesa python scripts/animate_contact.py
 python scripts/repeat_rows.py      # computes random stored rows again
 python scripts/check_numbers.py    # numbers in this file and the report against results/
 ```
@@ -150,6 +181,7 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 | `residual_arm/delay.py` | the same controllers with a known actuator delay, network plus observer |
 | `residual_arm/meta.py` | features trained for a fast last layer by an outer loop |
 | `residual_arm/physics.py` | filter on the load's ten inertial parameters, offsets and a learned rest |
+| `residual_arm/contact.py` | pushes, an obstacle, and the contact detectors |
 | `scripts/` | tuning, experiments, analysis, figures and checks |
 | `results/` | settings and raw results as CSV and JSON |
 | `paper/` | the report and its figures |
@@ -157,7 +189,7 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 
 ## Limits
 
-Simulation only. The arm is close to a Franka Panda in layout, masses and torque limits, but it is not a validated model of that robot. The load is rigid and contacts are not simulated. In the main table the delay is short and the noise small, which favours fast estimators such as the disturbance observer. With long delays the result of the tuning depends on the random numbers of the search. The faster motions pass the Panda's joint velocity limits in places, which the simulation does not enforce. The new region lies outside the training motions and its motions have half the swing.
+Simulation only. The arm is close to a Franka Panda in layout, masses and torque limits, but it is not a validated model of that robot. The load is rigid. Contacts are forces on the hand or forearm and one flat obstacle, and only the contact study has them. In the main table the delay is short and the noise small, which favours fast estimators such as the disturbance observer. With long delays the result of the tuning depends on the random numbers of the search. The faster motions pass the Panda's joint velocity limits in places, which the simulation does not enforce. The new region lies outside the training motions and its motions have half the swing.
 
 ## Report
 
