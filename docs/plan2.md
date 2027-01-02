@@ -138,6 +138,13 @@ Written before the runs. The intervals above cover motions and training seeds, b
 - Five controllers (computed torque, load estimation, observer, both online last layers), loads of 0, 1, 2 and 3 kg, the first five test motions.
 - The pattern of H5 (features help at 2 kg, harm at 0 kg) holds for arms of this kind if the interval of the gain over the observer, with a bootstrap over arms, lies above zero at 2 kg and below zero at 0 kg. Otherwise the README limits the statement to the one arm.
 
+Result ([table](../results/part2/other_arms_summary.csv)): the pattern holds, and on every single arm. Gain of the outer-loop features over the observer, with the interval over 20 arms:
+
+- 0 kg: -14 % (-16 to -12), worse on all 20 arms. 1 kg: 8 % (8 to 9), 2 kg: 15 % (14 to 16), 3 kg: 14 % (13 to 15), better on all 20 arms each time.
+- At 3 kg the interval over motions in milestone 6 contained zero because of one motion at a torque limit. None of the five motions here reaches a limit, so this is the gain away from the limits, not a correction of that result.
+- The verdict on H5 stays: without a load the features do harm.
+- What this does not cover: other lengths, errors of more than 10 % in the masses, other kinds of friction. Settings were tuned on the first arm.
+
 ## Working rules
 
 The rules of [plan.md](plan.md) stay in force. Added after the first part:
