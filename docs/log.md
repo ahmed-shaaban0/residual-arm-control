@@ -197,3 +197,23 @@
 
 - False alarms on the test motions are 3 to 7 times the intended rate, mostly at 3 kg.
 - The animation was rendered with OSMesa and PyOpenGL 3.1.9.
+
+## 2027-01-02: milestone 8, first piece, the second arm
+
+**Done**
+
+- Plan of the third part added (`docs/plan3.md`). Milestones 8 and 9 of part 2 still come first.
+- KUKA LBR iiwa 14 (`residual_arm/iiwa.xml`, MuJoCo Menagerie at commit 75baad4, licence beside it), with the first arm's hand. `residual_arm/arms.py` holds each arm's limits and home posture; torque and speed limits of the iiwa from the Drake models repository.
+- Model, trajectories, simulation and computed torque take the arm as an argument; the default is the first arm.
+
+**Checks**
+
+- Both arms: gravity torque equals the slope of the potential energy, random motions stay within joint and speed limits, computed torque with the right model follows a motion within 0.005 rad.
+- The speed limits of the iiwa are lower than the first arm's, so the same seed gives slower motions on it.
+- No results yet: nothing was tuned or compared on the iiwa.
+
+**Open**
+
+- The other controllers, the load estimator and the delayed controllers still use the first arm's model and torque limits. They need the arm as an argument before H8.
+- The plan asks for the order of the controllers on the second arm: fix its true-arm disturbances (friction in Nm was chosen for the first arm) in the plan before tuning. Then the weighted experts (H7) and elastic joints.
+- `ruff format` of the current version wants to reformat eight older files; done in a commit of its own.
