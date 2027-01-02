@@ -67,6 +67,14 @@ Settled before any tuning or test run of milestone 7:
 
 **One controller for everything (H7).** Computed torque, load estimation, observer and learned model as experts. The weights come from the likelihood of the last torque prediction errors, with forgetting (Narendra and Balakrishnan, 1997, for the idea). The forgetting factor is tuned on development motions.
 
+Settled on 2 January 2027, before any tuning or test run:
+
+- The experts are four complete controllers with their settings of milestone 6 unchanged: computed torque, load estimation, disturbance observer, and the online last layer on outer-loop features (trained on many loads, 160 s). The command is the weighted mean of their commands, and all of them learn from the command that was sent.
+- The log-likelihood uses the torque error on each joint divided by a tuned width times the joint scales of the load estimator, and is forgotten with a tuned time constant. Each torque is predicted with what the expert knew one measurement earlier, so that no expert is judged on motion that it has already used.
+- Tuning: a grid of 36 pairs (time constant 0.01 to 3 s, width 0.03 to 10), score and development motions of milestone 6. The experts had 150 trials each.
+- Test: 20 test motions in 12 conditions, those of the first part (five loads, two sudden changes of load, friction doubled from the start or suddenly, faster motion, new region) and 4 kg. After a sudden change the error of the last 5 s counts. Three training seeds now, ten in milestone 9.
+- The loss in a condition is the mean error over that of the expert with the lowest mean error there, minus 1. H7 is supported if the 95 % interval (bootstrap over motions and training seeds) of the largest loss lies below 10 %, wrong if it lies above, open otherwise. Two comparisons show what the weights are worth: the same mean with equal weights, and every expert used alone everywhere.
+
 **Another arm (H8).** KUKA LBR iiwa 14 from MuJoCo Menagerie (`https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/<commit>/kuka_iiwa_14/`), with its licence, at a fixed commit, collision and visual meshes not needed. Elastic joints on the first arm after Spong (1987), with stiffness values given with their source or as a range.
 
 ## Evaluation
@@ -121,6 +129,14 @@ Weak points: the search has many dimensions for the filter and 150 trials do not
 - Obstacle (80 test contacts): median peak force 249 N without a reaction, 88 to 100 N when the arm stops or yields after any detector's alarm. Force 0.3 to 0.5 s after contact: 103 N, then 10 to 14 N stopping and 0 N yielding. A reaction at the instant of contact gives 69 N peak stopping and 89 N yielding.
 
 Weak points: at 10 to 40 N almost every detector finds almost everything, so the planned comparison is close to its ceiling. Which learned detector has the best development score changes between searches. One simulated obstacle, one kind of push, and the arm knows its delay exactly. Delays are resolved to 8 ms. Thresholds rest on six alarms in an hour of motion.
+
+## Check of 2 January 2027: one arm is not many
+
+Written before the runs. The intervals above cover motions and training seeds, but every result of both parts comes from **one** true arm with one set of link masses and friction values. Whether the learned features beat the observer on another arm is not known, so this is the weakest point of the answer to H5.
+
+- 20 random arms: every link mass off by up to 10 % (uniform), static and viscous friction of every joint multiplied by 0.5 to 2 (uniform on a logarithmic scale). Everything else as in milestone 6, settings unchanged, networks trained again on 160 s of motion of each arm.
+- Five controllers (computed torque, load estimation, observer, both online last layers), loads of 0, 1, 2 and 3 kg, the first five test motions.
+- The pattern of H5 (features help at 2 kg, harm at 0 kg) holds for arms of this kind if the interval of the gain over the observer, with a bootstrap over arms, lies above zero at 2 kg and below zero at 0 kg. Otherwise the README limits the statement to the one arm.
 
 ## Working rules
 
