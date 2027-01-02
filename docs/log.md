@@ -221,3 +221,29 @@
 **A mistake and its correction**
 
 - The second arm and the formatting were pushed although the number check failed and `ruff check` found one long line: the commands did not stop on a failure. The check did not know the "14" of the iiwa's name in the README, and the long line came from the formatter. Both fixed; all tests and both ruff commands pass after the fix.
+
+## 2027-01-02: review of parts 1 and 2, weighted experts (H7)
+
+**Review**
+
+- Stored rows drawn at random and computed again in fresh processes: 24 of `loads.csv` and 2 times 12 of `delay_noise.csv`, all equal. The 24 and one set of 12 ran after `delay.py` had been split for the mixture, so that change altered nothing in them.
+- Weakest claim: the answer to H5 rested on one true arm, and no interval covered that. Protocol written and pushed, then 20 random arms with networks trained on each (`scripts/other_arms.py`). The pattern holds on every arm, the verdict on H5 stays.
+
+**H7**
+
+- `residual_arm/mixture.py`, `scripts/mixture.py`. 36 settings tried in tuning; the best is 0.3 s of memory and a width of 3.
+- Open by the rule: largest loss 9 %, interval 5 to 69 %. A fixed mean of the observer and the learned features does about as well up to 2 kg. Details in the plan.
+
+**Paper**
+
+- Kim et al. (2026), note in `docs/papers.md`. A faster observer gains more than a network on top of the slow one (`scripts/observer_speed.py`).
+
+**Mistakes and corrections**
+
+- `docs/plan3.md` called the arm of part 1 planar. It has seven joints. H10 and milestone 11 are corrected, with a note in the plan.
+- The first comparison for H7 had equal weights for all four experts, which is easy to beat because computed torque is among them. The mean of the two best experts was missing and is the harder test.
+
+**Open in milestone 8**
+
+- The other controllers and the load estimator need the arm as an argument (see the entry before), then the true-arm disturbances of the iiwa in the plan, tuning, H8, elastic joints.
+- H7 with ten training seeds (milestone 9). A rule that notices a heavy load, for example by the estimated mass, would have to be tuned with loads above 2 kg.

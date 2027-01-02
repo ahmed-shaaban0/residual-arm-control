@@ -6,7 +6,13 @@ What was read, what it claims, and what came out when it was tried here. Full re
 
 For every paper that was read: its claim in our own words, what is used or tested here, what came out, and in which file. The newest note comes first.
 
-*No notes yet.*
+### Stability-aware Residual Reinforcement Learning Framework for Robotic Manipulator Disturbance Compensation, [arXiv 2609.21307](https://arxiv.org/abs/2609.21307) (`kim2026`), read on 2 January 2027
+
+- **Claim.** A policy trained in simulation adds what a disturbance observer misses, and a bound on its output keeps the tracking error inside an envelope. On a real arm with six joints, a sinusoidal disturbance and a 500 g weight, the error falls by 27.8 % on a circle and 16.7 % on a figure eight, compared with predictive control plus the observer. With a shaken base, which was not in the training, by 38.0 %.
+- **What to question.** The observer runs at 50 Hz with a fixed filter of 1.78 Hz. The paper names the observer's lag as the reason for the gain, but shows no result for a faster observer, and lists learned observers on the same hardware as future work.
+- **Tested here**, in `scripts/observer_speed.py`, on six development motions that no tuning used: one network (trained on 0 to 2 kg) added to observers of 0.32 to 15.9 Hz, nothing tuned again ([table](../results/part3/observer_speed_summary.csv)).
+- **What came out.** With 2 kg the network lowers the error of a 1.78 Hz observer by 20 %. Giving the observer our tuned speed (5.7 Hz) instead, without any network, lowers it by 36 %. The gain of the network grows as the observer gets slower: 14 % at 15.9 Hz, 32 % at 0.32 Hz with 2 kg, and 2 to 31 % with 1 kg. Without a load the network does harm at every speed.
+- **Limits of the comparison.** Another arm, 500 Hz instead of 50 Hz, a supervised network instead of a policy, and no sinusoidal disturbance from outside. It shows that the speed of the observer has to be reported and tuned, not that the paper's numbers are wrong.
 
 ## To read, and why
 
