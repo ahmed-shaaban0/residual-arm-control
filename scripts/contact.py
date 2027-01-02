@@ -1,10 +1,10 @@
 """Contact detection (docs/plan2.md, milestone 7).
 
-    python scripts/contact.py record  # motions with and without pushes, results/cache/contact/
-    python scripts/contact.py tune    # results/part2/contact_tuning.csv, contact_settings.json
-    python scripts/contact.py test    # results/part2/contact.csv, contact_rates.csv, curves
-    python scripts/contact.py react   # results/part2/contact_reaction.csv
-    python scripts/contact.py weak    # results/part2/contact_weak.csv
+python scripts/contact.py record  # motions with and without pushes, results/cache/contact/
+python scripts/contact.py tune    # results/part2/contact_tuning.csv, contact_settings.json
+python scripts/contact.py test    # results/part2/contact.csv, contact_rates.csv, curves
+python scripts/contact.py react   # results/part2/contact_reaction.csv
+python scripts/contact.py weak    # results/part2/contact_weak.csv
 """
 
 # isort: off

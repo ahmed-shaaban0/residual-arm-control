@@ -95,29 +95,39 @@ def statements():
     loads = ["load 1", "load 2", "load 3"]
     require(all(beats("residual", "computed_torque", c, 5) for c in loads))
     require(all(beats("residual", "computed_torque", "load 0.5", s) for s in (10, 20)))
-    require(not beats("residual", "computed_torque", "load 0.5", 5) or
-            any(r["check"] == "H1" and r["seconds"] == "5" and r["condition"] == "load 0.5"
-                and r["holds"] == "no" for r in HYPOTHESES))  # no clear difference
+    require(
+        not beats("residual", "computed_torque", "load 0.5", 5)
+        or any(
+            r["check"] == "H1"
+            and r["seconds"] == "5"
+            and r["condition"] == "load 0.5"
+            and r["holds"] == "no"
+            for r in HYPOTHESES
+        )
+    )  # no clear difference
     every_load = [c for c in LABELS if c.startswith("load")]
     require(not any(beats("residual", "adaptive", c, s) for c in every_load for s in SECONDS))
     light = ["load 0", "load 0.5", "load 1", "load 2"]
     require(all(beats("online", "adaptive", c, s) for c in light for s in SECONDS))
     require(all(beats("observer", "adaptive", c, 20) for c in light))
     require(not beats("online", "adaptive", "load 3", 20))
-    gains = [
-        value("observer", c) - value("online", c, s) for c in LABELS for s in SECONDS
-    ]
+    gains = [value("observer", c) - value("online", c, s) for c in LABELS for s in SECONDS]
     require(f"{max(gains):.2f}" == "0.02")
     share = [
-        float(r["share_removed"]) for r in HYPOTHESES
+        float(r["share_removed"])
+        for r in HYPOTHESES
         if r["check"] == "H2 gate" and r["condition"] in ("load 0", "load 0.5")
     ]
     require(round(100 * max(share)) == 9)
-    heavy = [r for r in HYPOTHESES if r["check"] == "H2 gate"
-             and r["condition"] in ("load 2", "load 3")]
+    heavy = [
+        r for r in HYPOTHESES if r["check"] == "H2 gate" and r["condition"] in ("load 2", "load 3")
+    ]
     require(all(float(r["low"]) > 0 for r in heavy))
-    recovery = [float(r["recovery_s"]) for r in SUMMARY.values()
-                if r["condition"] in CHANGES and r["seconds"] in ("", "20")]
+    recovery = [
+        float(r["recovery_s"])
+        for r in SUMMARY.values()
+        if r["condition"] in CHANGES and r["seconds"] in ("", "20")
+    ]
     require(max(recovery) <= 0.25)
     for controller in ("adaptive", "observer", "online"):
         for change in ("picked up", "dropped"):
@@ -218,50 +228,57 @@ def readme_phrases():
         rows.append(f"| {label} | " + " | ".join(cells) + " |")
     times = speed["controllers"]
     heavy_loads = [f"load {m}" for m in (0, 1, 2, 3)]
-    return rows + delay_phrases() + loads_phrases() + [
-        f"Against computed torque, {SECONDS[0]} s are enough at 1 to 3 kg",
-        f"does not get there with {SECONDS[-1]} s",
-        f"does with {SECONDS[0]} s at 0 to 2 kg",
-        f"mean over {len(TEST_SEEDS)} test motions of {DURATION:.0f} s",
-        "link masses off by up to 10 %",
-        f"a {TRUE_ARM.delay_steps * DT * 1000:.0f} ms actuator delay",
-        "with a 1 kg load only",
-        "for 20 s and 160 s of training motion",
-        "that of the last 5 s",
-        "95 % bootstrap intervals",
-        "from 20 s or less",
-        "At 1 to 3 kg it has the lower error even with 5 s, at 0.5 kg with 10 and 20 s",
-        f"At 0 kg it is much worse ({mm('residual', 'load 0')} against "
-        f"{mm('computed_torque', 'load 0')} mm with 20 s)",
-        "at most 9 % of the difference at 0 and 0.5 kg",
-        "adds to the error at 2 and 3 kg",
-        f"about {gate_kept('load 1')} % of the correction",
-        f"closes a little more ({gate_kept('new region')} %)",
-        "at 0 to 2 kg, after picking up",
-        f"({mm(online, 'friction doubles')} against {mm('adaptive', 'friction doubles')} mm)",
-        f"It is worse at 3 kg ({mm(online, 'load 3')} against {mm('adaptive', 'load 3')} mm "
-        "with 20 s)",
-        f"({mm(online, 'load 3', 160)} against {mm('online_untrained', 'load 3')} mm at 3 kg "
-        "with 160 s)",
-        f"({mm(online, 'new region', 160)} against {mm('online_untrained', 'new region')} mm)",
-        "at most 0.02 mm, in the new region, and at 1 and 2 kg",
-        f"its error is {span(value('adaptive', f'no friction {m}') for m in (0, 1, 2, 3))} mm "
-        "at 0 to 3 kg",
-        f"with friction it is {span(value('adaptive', c) for c in [*heavy_loads, 'load 0.5'])} mm",
-        "within 0.25 s",
-        f"Intel Xeon at {speed['processor'].split('@ ')[1][:3]} GHz",
-        f"the control period is {DT * 1e6:.0f} µs",
-        "| Mean (µs) | " + " | ".join(str(t["mean_us"]) for t in times.values()) + " |",
-        "| 99th percentile (µs) | " + " | ".join(str(t["p99_us"]) for t in times.values()) + " |",
-        "99th percentile (µs)",
-        "with a 3 kg load",
-        "holding 3 kg",
-        "drawn 10 times larger",
-        f"tested on {len(TEST_SEEDS)} motions",
-        "Python 3.10 or newer",
-        f"torque control at {1 / DT:.0f} Hz",
-        "results of milestone 2",
-    ]
+    return (
+        rows
+        + delay_phrases()
+        + loads_phrases()
+        + [
+            f"Against computed torque, {SECONDS[0]} s are enough at 1 to 3 kg",
+            f"does not get there with {SECONDS[-1]} s",
+            f"does with {SECONDS[0]} s at 0 to 2 kg",
+            f"mean over {len(TEST_SEEDS)} test motions of {DURATION:.0f} s",
+            "link masses off by up to 10 %",
+            f"a {TRUE_ARM.delay_steps * DT * 1000:.0f} ms actuator delay",
+            "with a 1 kg load only",
+            "for 20 s and 160 s of training motion",
+            "that of the last 5 s",
+            "95 % bootstrap intervals",
+            "from 20 s or less",
+            "At 1 to 3 kg it has the lower error even with 5 s, at 0.5 kg with 10 and 20 s",
+            f"At 0 kg it is much worse ({mm('residual', 'load 0')} against "
+            f"{mm('computed_torque', 'load 0')} mm with 20 s)",
+            "at most 9 % of the difference at 0 and 0.5 kg",
+            "adds to the error at 2 and 3 kg",
+            f"about {gate_kept('load 1')} % of the correction",
+            f"closes a little more ({gate_kept('new region')} %)",
+            "at 0 to 2 kg, after picking up",
+            f"({mm(online, 'friction doubles')} against {mm('adaptive', 'friction doubles')} mm)",
+            f"It is worse at 3 kg ({mm(online, 'load 3')} against {mm('adaptive', 'load 3')} mm "
+            "with 20 s)",
+            f"({mm(online, 'load 3', 160)} against {mm('online_untrained', 'load 3')} mm at 3 kg "
+            "with 160 s)",
+            f"({mm(online, 'new region', 160)} against {mm('online_untrained', 'new region')} mm)",
+            "at most 0.02 mm, in the new region, and at 1 and 2 kg",
+            f"its error is {span(value('adaptive', f'no friction {m}') for m in (0, 1, 2, 3))} mm "
+            "at 0 to 3 kg",
+            f"with friction it is {span(value('adaptive', c) for c in [*heavy_loads, 'load 0.5'])} mm",
+            "within 0.25 s",
+            f"Intel Xeon at {speed['processor'].split('@ ')[1][:3]} GHz",
+            f"the control period is {DT * 1e6:.0f} µs",
+            "| Mean (µs) | " + " | ".join(str(t["mean_us"]) for t in times.values()) + " |",
+            "| 99th percentile (µs) | "
+            + " | ".join(str(t["p99_us"]) for t in times.values())
+            + " |",
+            "99th percentile (µs)",
+            "with a 3 kg load",
+            "holding 3 kg",
+            "drawn 10 times larger",
+            f"tested on {len(TEST_SEEDS)} motions",
+            "Python 3.10 or newer",
+            f"torque control at {1 / DT:.0f} Hz",
+            "results of milestone 2",
+        ]
+    )
 
 
 def report_phrases():
@@ -393,9 +410,7 @@ def report_phrases():
 def contact_phrases():
     """The section of the README on pushes, from results/part2/contact_*.csv."""
     first = str(contact.SEARCHES[0])
-    rows = {
-        r["detector"]: r for r in read_csv("part2/contact_summary.csv") if r["search"] == first
-    }
+    rows = {r["detector"]: r for r in read_csv("part2/contact_summary.csv") if r["search"] == first}
     labels = {
         "momentum_plain": "Momentum observer, as it is",
         "observer_plain": "Disturbance observer, as it is",

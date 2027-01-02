@@ -116,9 +116,9 @@ def test_online_signal_matches_the_last_layer_class():
     layer = LastLayer(start, OnlineSettings(16, 0.1, 0.3), prior)
     for j in range(0, 40, 4):
         layer.update(features[j], (missing[j] - mean) / std)
-    out = contact.online_signal(
-        missing[None], features[None], mean, std, start, 16, 0.1, prior
-    )[0, 40]
+    out = contact.online_signal(missing[None], features[None], mean, std, start, 16, 0.1, prior)[
+        0, 40
+    ]
     np.testing.assert_allclose(out, missing[40] - mean - std * (features[40] @ layer.weights))
 
 

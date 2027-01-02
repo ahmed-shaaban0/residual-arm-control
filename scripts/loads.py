@@ -365,9 +365,7 @@ def exchange_job(job):
 def tune():
     jobs = [(name, seed) for seed in SEARCHES for name in TUNED]
     found = dict(zip(jobs, parallel(search_job, jobs), strict=True))
-    second = [
-        (name, seed, {other: found[other, seed] for other in TUNED}) for name, seed in jobs
-    ]
+    second = [(name, seed, {other: found[other, seed] for other in TUNED}) for name, seed in jobs]
     results = dict(zip(jobs, parallel(exchange_job, second), strict=True))
     write_csv(
         PART2 / "loads_tuning.csv",

@@ -300,9 +300,7 @@ def online_signal(missing, features, y_mean, y_std, last_layer, window, memory, 
         output = (features[:, j, None, :] @ weights)[:, 0]
         return missing[:, j] - (y_mean + y_std * output)
 
-    return _from_blocks(
-        None, update, samples, window, np.tile(last_layer, (runs, 1, 1)), predict
-    )
+    return _from_blocks(None, update, samples, window, np.tile(last_layer, (runs, 1, 1)), predict)
 
 
 def network_features(network, x, member=0):

@@ -83,8 +83,9 @@ def resamples(seeds, motions):
 def interval(top, bottom, seeds=10):
     """Ratio of the sums of two (seeds, motions) arrays with its bootstrap interval."""
     by_seed, by_motion = resamples(seeds, top.shape[1])
-    top, bottom = np.broadcast_to(top, (seeds, top.shape[1])), np.broadcast_to(
-        bottom, (seeds, top.shape[1])
+    top, bottom = (
+        np.broadcast_to(top, (seeds, top.shape[1])),
+        np.broadcast_to(bottom, (seeds, top.shape[1])),
     )
     tops = np.einsum("is,sm,im->i", by_seed, top, by_motion)
     bottoms = np.einsum("is,sm,im->i", by_seed, bottom, by_motion)
@@ -221,9 +222,7 @@ def weak_summary():
                 **rounded("found", share_found(own)),
                 **rounded("delay_s", mean_delay(own)),
                 "learned": learned,
-                **rounded(
-                    "learned_found_gain", interval(gain, np.full(gain.shape, a.shape[2]))
-                ),
+                **rounded("learned_found_gain", interval(gain, np.full(gain.shape, a.shape[2]))),
                 **rounded("learned_delay_change_s", interval(change, both.sum(axis=2))),
             }
         )
@@ -267,21 +266,16 @@ def figure(delays):
         rates = sorted({float(r["alarms_per_10_min"]) for r in rows})
         for axis, key, scale in ((axes[0], "found", 100), (axes[1], "delay_s", 1000)):
             values = [
-                scale
-                * np.mean([float(r[key]) for r in rows if float(r["alarms_per_10_min"]) == x])
+                scale * np.mean([float(r[key]) for r in rows if float(r["alarms_per_10_min"]) == x])
                 for x in rates
             ]
             axis.plot(rates, values, color=color, linestyle=line, linewidth=2, label=label)
         shares = [
             100
-            * delays.share(
-                SEARCHES[0], name, lambda r, lo=lo: lo <= float(r["force_n"]) < lo + 10
-            )
+            * delays.share(SEARCHES[0], name, lambda r, lo=lo: lo <= float(r["force_n"]) < lo + 10)
             for lo in (10, 20, 30)
         ]
-        axes[2].plot(
-            [15, 25, 35], shares, color=color, marker=marker, linestyle=line, linewidth=2
-        )
+        axes[2].plot([15, 25, 35], shares, color=color, marker=marker, linestyle=line, linewidth=2)
     for axis in axes[:2]:
         axis.set_xscale("log")
         axis.set_xticks([0.2, 1, 3, 10, 20], ["0.2", "1", "3", "10", "20"])

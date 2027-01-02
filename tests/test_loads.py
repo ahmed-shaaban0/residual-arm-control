@@ -124,8 +124,13 @@ def test_online_layer_with_no_learned_part_is_the_observer(monkeypatch):
     """A very tight prior on the features leaves only the constant, as in the observer."""
     monkeypatch.setattr(loads, "SECONDS", [5])
     chosen = {
-        "bandwidth": 40.0, "memory": 0.02, "constant_prior": 1e-3, "window": 10,
-        "knows_delay": False, "prior": 1e12, "network": 0,
+        "bandwidth": 40.0,
+        "memory": 0.02,
+        "constant_prior": 1e-3,
+        "window": 10,
+        "knows_delay": False,
+        "prior": 1e12,
+        "network": 0,
     }
     online = loads.build("pooled", chosen, 0, 5)
     online.regression.start = np.zeros_like(online.regression.start)

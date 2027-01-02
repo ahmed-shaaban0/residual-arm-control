@@ -194,11 +194,25 @@ def comparisons(results):
             for name in [*LEARNED, "physics_observer"]:
                 add_best(name, seconds, load)
                 add("motions within limits", name, "observer", seconds, load, fine)
-                add("same bandwidth", name, "observer", seconds, load, all_motions,
-                    setup="same bandwidth")
+                add(
+                    "same bandwidth",
+                    name,
+                    "observer",
+                    seconds,
+                    load,
+                    all_motions,
+                    setup="same bandwidth",
+                )
                 for search in SEARCHES[1:]:
-                    add(f"search {search}", name, "observer", seconds, load, all_motions,
-                        search=search)
+                    add(
+                        f"search {search}",
+                        name,
+                        "observer",
+                        seconds,
+                        load,
+                        all_motions,
+                        search=search,
+                    )
     write_csv(PART2 / "loads_h5.csv", rows)
     return rows
 
@@ -276,8 +290,14 @@ def seconds_figure(results, path):
         for name, (label, color, marker, line) in lines.items():
             mean = [results.errors(name, s, load).mean() for s in SECONDS]
             axis.plot(
-                SECONDS, mean, label=label, color=color, marker=marker, linestyle=line,
-                linewidth=2 if "only" not in label else 1.4, markersize=4,
+                SECONDS,
+                mean,
+                label=label,
+                color=color,
+                marker=marker,
+                linestyle=line,
+                linewidth=2 if "only" not in label else 1.4,
+                markersize=4,
             )
         axis.set_xscale("log")
         axis.set_yscale("log")
