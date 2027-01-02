@@ -184,8 +184,8 @@ def train(name, network, training_seed, seconds, lag):
     return Ensemble(inputs, targets, PLAIN_NETWORKS[network], members=1, seed=training_seed)
 
 
-def build(name, chosen, training_seed=DEVELOPMENT, seconds=SECONDS[-1]):
-    """A controller from its tuned settings."""
+def build(name, chosen, training_seed=DEVELOPMENT, seconds=SECONDS[-1], train=train):
+    """A controller from its tuned settings. train gives the network of a learned one."""
     kind = ONE_LOAD.get(name, name)
     bandwidth = chosen["bandwidth"]
     lag = DELAY if chosen.get("knows_delay") else 0

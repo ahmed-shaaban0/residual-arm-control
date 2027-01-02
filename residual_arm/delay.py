@@ -28,6 +28,12 @@ class DelayedComputedTorque(ComputedTorque):
         self.ensemble = ensemble
 
     def torque(self, k, q, qd):
+        command, learned = self.propose(k, q, qd)
+        self.learn(q, qd, command, learned)
+        return command
+
+    def propose(self, k, q, qd):
+        """The torque within the limits and the share of the network, without an update."""
         ref = self.trajectory
         arrival = min(k + self.delay, len(ref) - 1)
         acceleration = ref.qdd[arrival] + self.kp * (ref.q[k] - q) + self.kd * (ref.qd[k] - qd)
@@ -36,9 +42,7 @@ class DelayedComputedTorque(ComputedTorque):
         learned = self.correction(np.concatenate([q_then, qd_then, ref.qdd[arrival]]))
         command = self.dynamics.inverse(q_then, qd_then, acceleration) + learned
         command += self.offset()
-        command = np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT)
-        self.learn(q, qd, command, learned)
-        return command
+        return np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT), learned
 
     def correction(self, x):
         """Torque predicted from the state and wanted acceleration at arrival."""
@@ -50,6 +54,14 @@ class DelayedComputedTorque(ComputedTorque):
 
     def learn(self, q, qd, command, learned):
         """Use the measured state and the command of one control step."""
+
+    def estimate(self):
+        """What the controller has found out so far, in a form that later updates keep."""
+        return None
+
+    def missing(self, estimate, state):
+        """Torque beyond the nominal model at (q, qd, qdd), according to that estimate."""
+        return np.zeros(7)
 
 
 class DelayedObserver(DelayedComputedTorque):
@@ -68,6 +80,12 @@ class DelayedObserver(DelayedComputedTorque):
 
     def offset(self):
         return self.regression.weights[0]
+
+    def estimate(self):
+        return self.offset()
+
+    def missing(self, estimate, state):
+        return estimate + self.correction(np.concatenate(state))
 
     def learn(self, q, qd, command, learned):
         # Without the share of the network, the window gives the torque left to explain.
@@ -93,7 +111,13 @@ class DelayedOnline(DelayedComputedTorque):
         self.window.reset()
 
     def correction(self, x):
-        output = self.ensemble.features(x, self.member) @ self.regression.weights
+        return self.missing(self.regression.weights, [x])
+
+    def estimate(self):
+        return self.regression.weights
+
+    def missing(self, estimate, state):
+        output = self.ensemble.features(np.concatenate(state), self.member) @ estimate
         return self.ensemble.y_mean + self.ensemble.y_std * output
 
     def learn(self, q, qd, command, learned):
@@ -112,11 +136,19 @@ class DelayedLoadEstimation(DelayedComputedTorque):
     def __init__(self, bandwidth, settings):
         super().__init__(bandwidth, settings.lag)
         self.estimator = LoadEstimator(settings)
+        self.nominal, self.loaded = Dynamics(), Dynamics()
 
     def reset(self, trajectory):
         super().reset(trajectory)
         self.estimator.reset()
         self.dynamics.load.set(0.0)
+
+    def estimate(self):
+        return self.estimator.mass, self.estimator.com
+
+    def missing(self, estimate, state):
+        self.loaded.load.set(*estimate)
+        return self.loaded.inverse(*state) - self.nominal.inverse(*state)
 
     def learn(self, q, qd, command, learned):
         if self.estimator.add(q, qd, command):
