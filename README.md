@@ -185,7 +185,7 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 | `scripts/` | tuning, experiments, analysis, figures and checks |
 | `results/` | settings and raw results as CSV and JSON |
 | `paper/` | the report and its figures |
-| `docs/` | plan, lab log, references and the figures of this file |
+| `docs/` | plans ([next part](docs/plan3.md)), lab log, references, paper notes and figures |
 
 ## Limits
 
