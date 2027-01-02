@@ -34,7 +34,14 @@ def warped_time(t, ramp=RAMP):
     return s, sd, sdd
 
 
-def random_trajectory(seed, duration=10.0, speed=1.0, center=Q_HOME, amplitude=AMPLITUDE):
+def random_trajectory(
+    seed,
+    duration=10.0,
+    speed=1.0,
+    center=Q_HOME,
+    amplitude=AMPLITUDE,
+    velocity_limit=VELOCITY_LIMIT,
+):
     """A sum of sinusoids per joint, drawn from the seed; speed scales the frequencies."""
     rng = np.random.default_rng(seed)
     frequency = speed * rng.uniform(*FREQUENCY, (HARMONICS, NJ))
@@ -45,7 +52,7 @@ def random_trajectory(seed, duration=10.0, speed=1.0, center=Q_HOME, amplitude=A
     omega = 2 * np.pi * frequency
     # Shrink joints whose speed could pass 80 % of the limit.
     bound = (weight * omega).sum(axis=0)
-    weight *= np.minimum(1.0, 0.8 * VELOCITY_LIMIT * max(speed, 1.0) / bound)
+    weight *= np.minimum(1.0, 0.8 * velocity_limit * max(speed, 1.0) / bound)
 
     s, sd, sdd = warped_time(np.arange(round(duration / DT)) * DT)
     angle = s[:, None, None] * omega + phase

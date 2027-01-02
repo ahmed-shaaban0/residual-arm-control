@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import mujoco
 import numpy as np
 
+from .arms import PANDA
 from .model import DT, NJ, TORQUE_LIMIT, Load, build_model
 from .trajectory import hand_positions
 
@@ -25,7 +26,14 @@ class Unstable(FloatingPointError):
 
 
 def simulate(
-    controller, trajectory, arm, seed=0, change=None, max_error=np.inf, external=None
+    controller,
+    trajectory,
+    arm,
+    seed=0,
+    change=None,
+    max_error=np.inf,
+    external=None,
+    robot=PANDA,
 ):
     """Track the trajectory with the arm described by arm; the seed sets the sensor noise.
 
@@ -33,9 +41,9 @@ def simulate(
     has the load and the friction of the new parameters. Unstable is raised as soon as a
     joint is further than max_error (rad) from the reference. external(k, model, data)
     returns the joint torques of forces from outside at step k; the controller does not
-    see them.
+    see them. robot is the arm that is simulated; the controller has to be built for it.
     """
-    model = build_model(arm)
+    model = build_model(arm, robot.xml)
     load = Load(model)
     switch = -1 if change is None else round(change[0] / DT)
     data = mujoco.MjData(model)
@@ -51,7 +59,7 @@ def simulate(
     log = Run(*(np.empty((steps, NJ)) for _ in range(5)))
     # Until the first command arrives, the motors hold the arm against gravity.
     mujoco.mj_forward(model, data)
-    hold = np.clip(data.qfrc_bias, -TORQUE_LIMIT, TORQUE_LIMIT).copy()
+    hold = np.clip(data.qfrc_bias, -robot.torque_limit, robot.torque_limit).copy()
 
     for k in range(steps):
         if k == switch:
@@ -64,7 +72,7 @@ def simulate(
             raise Unstable(f"joint error above {max_error} rad after {k * DT:.2f} s")
         log.q_measured[k], log.qd_measured[k] = q + noise_q[k], qd + noise_qd[k]
         command = controller.torque(k, q + noise_q[k], qd + noise_qd[k])
-        command = np.minimum(np.maximum(command, -TORQUE_LIMIT), TORQUE_LIMIT)
+        command = np.minimum(np.maximum(command, -robot.torque_limit), robot.torque_limit)
         log.q[k], log.qd[k], log.torque[k] = q, qd, command
         delayed = k - arm.delay_steps
         data.qfrc_applied[:] = log.torque[delayed] if delayed >= 0 else hold

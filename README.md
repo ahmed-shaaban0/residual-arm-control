@@ -181,6 +181,7 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 | `residual_arm/delay.py` | the same controllers with a known actuator delay, network plus observer |
 | `residual_arm/meta.py` | features trained for a fast last layer by an outer loop |
 | `residual_arm/physics.py` | filter on the load's ten inertial parameters, offsets and a learned rest |
+| `residual_arm/arms.py` | limits of both arms; the second one is a KUKA iiwa 14 (`iiwa.xml`) |
 | `residual_arm/contact.py` | pushes, an obstacle, and the contact detectors |
 | `scripts/` | tuning, experiments, analysis, figures and checks |
 | `results/` | settings and raw results as CSV and JSON |

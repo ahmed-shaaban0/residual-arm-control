@@ -71,9 +71,9 @@ class Load:
         model.body_inertia[self.body] = 0.4 * mass * LOAD_RADIUS**2
 
 
-def build_model(params=NOMINAL):
-    """Compile the arm and apply the parameters."""
-    model = mujoco.MjModel.from_xml_path(str(XML))
+def build_model(params=NOMINAL, xml=XML):
+    """Compile the arm in xml and apply the parameters."""
+    model = mujoco.MjModel.from_xml_path(str(xml))
     for name, scale in zip(LINKS, params.mass_scale, strict=True):
         body = model.body(name).id
         model.body_mass[body] *= scale
@@ -88,8 +88,8 @@ def build_model(params=NOMINAL):
 class Dynamics:
     """Inverse dynamics of one model at states given by the caller."""
 
-    def __init__(self, params=NOMINAL):
-        self.model = build_model(params)
+    def __init__(self, params=NOMINAL, xml=XML):
+        self.model = build_model(params, xml)
         self.data = mujoco.MjData(self.model)
         self.load = Load(self.model)
         self.armature = self.model.dof_armature.copy()

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .model import NOMINAL, Q_HOME, TORQUE_LIMIT, Dynamics
+from .model import NOMINAL, Q_HOME, TORQUE_LIMIT, XML, Dynamics
 from .payload import EstimatorSettings, LoadEstimator
 
 ZERO = np.zeros(7)
@@ -40,8 +40,8 @@ class PDGravity:
 class ComputedTorque:
     """Feedback linearisation with the nominal model."""
 
-    def __init__(self, bandwidth, params=NOMINAL):
-        self.dynamics = Dynamics(params)
+    def __init__(self, bandwidth, params=NOMINAL, xml=XML):
+        self.dynamics = Dynamics(params, xml)
         self.kp = bandwidth**2
         self.kd = 2 * bandwidth
 
