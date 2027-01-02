@@ -261,7 +261,8 @@ def readme_phrases():
             "at most 0.02 mm, in the new region, and at 1 and 2 kg",
             f"its error is {span(value('adaptive', f'no friction {m}') for m in (0, 1, 2, 3))} mm "
             "at 0 to 3 kg",
-            f"with friction it is {span(value('adaptive', c) for c in [*heavy_loads, 'load 0.5'])} mm",
+            "with friction it is "
+            f"{span(value('adaptive', c) for c in [*heavy_loads, 'load 0.5'])} mm",
             "within 0.25 s",
             f"Intel Xeon at {speed['processor'].split('@ ')[1][:3]} GHz",
             f"the control period is {DT * 1e6:.0f} µs",

@@ -217,3 +217,7 @@
 - The other controllers, the load estimator and the delayed controllers still use the first arm's model and torque limits. They need the arm as an argument before H8.
 - The plan asks for the order of the controllers on the second arm: fix its true-arm disturbances (friction in Nm was chosen for the first arm) in the plan before tuning. Then the weighted experts (H7) and elastic joints.
 - `ruff format` of the current version wants to reformat eight older files; done in a commit of its own.
+
+**A mistake and its correction**
+
+- The second arm and the formatting were pushed although the number check failed and `ruff check` found one long line: the commands did not stop on a failure. The check did not know the "14" of the iiwa's name in the README, and the long line came from the formatter. Both fixed; all tests and both ruff commands pass after the fix.
