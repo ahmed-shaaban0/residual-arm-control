@@ -84,6 +84,8 @@ Hand error in mm with 160 s of training motion, features from an outer loop over
 
 Details are in [the plan](docs/plan2.md), all gains with their intervals in [the table of gains](results/part2/loads_h5.csv).
 
+**Is this true only for the one arm of the tests?** No. On 20 random arms, with link masses off by up to 10 % and friction between half and double, and the networks trained again on each, the features are worse than the observer without a load (-14 %) and better at 1 to 3 kg (+8 to +15 %) on every single arm ([table](results/part2/other_arms_summary.csv)).
+
 ## Feeling a push
 
 The arm moves with a load that it does not know and is pushed on the hand or the forearm with 10 to 40 N for 0.05 to 0.5 s. A detector raises an alarm when the torque that its model cannot explain passes a threshold, set on development motions for one false alarm in ten minutes. The hypothesis (H6) was that a learned model of the ordinary torque finds pushes earlier or misses fewer.
@@ -111,6 +113,21 @@ The arm moves with a load that it does not know and is pushed on the hand or the
 - **Reacting helps, whichever detector raises the alarm.** Against a stiff obstacle the median peak force falls from 249 N to between 88 and 100 N, by stopping or by yielding.
 
 ![A push of the arm and the signals of three detectors](docs/figures/push.gif)
+
+## One controller for everything
+
+Nobody knows the load in advance. So four controllers (computed torque, load estimation, observer, learned features) run side by side, and their commands are averaged with weights that follow how well each predicted the last torques. The hypothesis (H7) was that this is never more than 10 % worse than the best single one. The loss is the error beyond that of the best single controller, in 12 conditions of load, friction and motion:
+
+| Largest loss | with 4 kg | without 4 kg |
+|---|---|---|
+| Weighted by their predictions | 9 % | 6 % |
+| Fixed mean of observer and learned features | 50 % | 10 % |
+| Learned features alone | 49 % | 19 % |
+| Disturbance observer alone | 51 % | 23 % |
+| Load estimation alone | 371 % | 371 % |
+
+- **H7 stays open.** The largest loss is below the limit, but its interval is wide (5 to 69 %). At 4 kg two of the 20 motions reach a torque limit and decide the mean; on a typical motion it loses 22 %.
+- **The weights do little.** They hardly change between conditions. Up to 2 kg a fixed mean of the observer and the learned features does about as well. This comparison and the column without 4 kg were added after the first results.
 
 ## How it works
 
@@ -160,6 +177,9 @@ python scripts/analyze_loads.py
 python scripts/contact.py record       # pushes; then tune, test, react, weak (about 1 hour in all)
 python scripts/analyze_contact.py
 MUJOCO_GL=osmesa python scripts/animate_contact.py
+python scripts/other_arms.py           # the learning across loads on 20 random arms
+python scripts/mixture.py tune         # weighted controllers; then test, analyze
+python scripts/observer_speed.py       # a network added to observers of different speed
 python scripts/repeat_rows.py      # computes random stored rows again
 python scripts/check_numbers.py    # numbers in this file and the report against results/
 ```
@@ -182,6 +202,7 @@ python scripts/check_numbers.py    # numbers in this file and the report against
 | `residual_arm/meta.py` | features trained for a fast last layer by an outer loop |
 | `residual_arm/physics.py` | filter on the load's ten inertial parameters, offsets and a learned rest |
 | `residual_arm/arms.py` | limits of both arms; the second one is a KUKA iiwa (`iiwa.xml`) |
+| `residual_arm/mixture.py` | several controllers at once, weighted by their torque predictions |
 | `residual_arm/contact.py` | pushes, an obstacle, and the contact detectors |
 | `scripts/` | tuning, experiments, analysis, figures and checks |
 | `results/` | settings and raw results as CSV and JSON |

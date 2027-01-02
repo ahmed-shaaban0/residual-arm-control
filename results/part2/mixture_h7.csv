@@ -1,0 +1,15 @@
+controller,conditions,largest_loss,low,high,where,verdict,conditions_within,number
+mixture,all,0.0944,0.0541,0.6898,load 4,open,12,12
+mixture,without 4 kg,0.0604,0.0508,0.0872,load 0,yes,11,11
+equal,all,2.7016,2.4767,4.2644,load 2,no,0,12
+equal,without 4 kg,2.7016,2.4767,2.9435,load 2,no,0,11
+halves,all,0.4988,0.3133,0.7193,load 4,no,11,12
+halves,without 4 kg,0.095,0.0458,0.1631,load 3,open,11,11
+computed_torque,all,14.4692,13.5815,21.3449,load 2,no,0,12
+computed_torque,without 4 kg,14.4692,13.5815,16.6619,load 2,no,0,11
+adaptive,all,3.708,3.4926,3.9196,load 0,no,2,12
+adaptive,without 4 kg,3.708,3.4926,3.9196,load 0,no,1,11
+observer,all,0.5113,0.4272,0.735,load 4,no,9,12
+observer,without 4 kg,0.2269,0.1253,0.3798,load 3,no,9,11
+meta,all,0.4891,0.2376,0.711,load 4,no,10,12
+meta,without 4 kg,0.1888,0.1587,0.2167,load 0,no,10,11

@@ -30,6 +30,7 @@ PART2 = loads.PART2
 CACHE = loads.RESULTS / "cache" / "mixture"
 EXPERTS = ["computed_torque", "adaptive", "observer", "meta"]
 LEARNED = "meta"
+HALVES = ["observer", "meta"]  # fixed mean of these two, added after the results were seen
 TRAINING_SEEDS = range(3)
 MEMORIES = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]  # seconds
 SCALES = [0.03, 0.1, 0.3, 1.0, 3.0, 10.0]  # in units of JOINT_NOISE
@@ -38,12 +39,13 @@ LIMIT = 0.10  # largest loss that H7 allows
 
 
 def build(name, training_seed, chosen=None):
-    """One expert alone, the mixture, or the mixture with equal weights."""
+    """One expert alone, the mixture, or a mean with fixed equal weights of all or of two."""
     settings = loads.read_settings_of(loads.SEARCHES[0])
     if name in EXPERTS:
         return loads.build(name, settings[name], training_seed)
-    experts = [loads.build(n, settings[n], training_seed) for n in EXPERTS]
-    if name == "equal":
+    members = HALVES if name == "halves" else EXPERTS
+    experts = [loads.build(n, settings[n], training_seed) for n in members]
+    if name in ("equal", "halves"):
         return Mixture(experts, loads.DELAY, MixtureSettings(scale=EQUAL))
     return Mixture(experts, loads.DELAY, MixtureSettings(**(chosen or read_settings())))
 
@@ -99,7 +101,8 @@ def test_job(job):
                 log = simulate(controller, trajectory, arm(seed), seed, change)
                 start = round(SWITCH / DT) if condition in CHANGES else 0
                 error = hand_error(log, trajectory)[start:]
-                weights = getattr(controller, "mean_weights", [""] * len(EXPERTS))
+                known = getattr(controller, "mean_weights", None) if name == "mixture" else None
+                weights = [""] * len(EXPERTS) if known is None else known
                 rows.append(
                     {
                         "controller": name,
@@ -119,7 +122,7 @@ def test_job(job):
 
 
 def test():
-    jobs = [(n, s) for s in TRAINING_SEEDS for n in ("mixture", "equal", LEARNED)]
+    jobs = [(n, s) for s in TRAINING_SEEDS for n in ("mixture", "equal", "halves", LEARNED)]
     jobs += [(n, None) for n in EXPERTS if n != LEARNED]
     write_csv(PART2 / "mixture.csv", [r for rows in loads.parallel(test_job, jobs) for r in rows])
 
@@ -150,7 +153,7 @@ def resampled(values, motions, seeds):
 
 def analyze():
     errors, weights = read_errors()
-    names = ["mixture", "equal", *EXPERTS]
+    names = ["mixture", "equal", "halves", *EXPERTS]
     rng = np.random.default_rng(0)
     motions = rng.integers(len(TEST_SEEDS), size=(10000, len(TEST_SEEDS)))
     seeds = rng.integers(len(TRAINING_SEEDS), size=(10000, len(TRAINING_SEEDS)))
@@ -163,6 +166,7 @@ def analyze():
             losses[n].append(mean[n] / mean[best] - 1)
             draws[n].append(drawn[n] / drawn[best] - 1)
         low, high = np.percentile(draws["mixture"][-1], [2.5, 97.5])
+        by_motion = errors["mixture"][condition].mean(0) / errors[best][condition].mean(0) - 1
         summary.append(
             {
                 "condition": condition,
@@ -171,6 +175,7 @@ def analyze():
                 "loss": round(losses["mixture"][-1], 4),
                 "loss_low": round(low, 4),
                 "loss_high": round(high, 4),
+                "loss_median_motion": round(float(np.median(by_motion)), 4),
                 **{
                     f"weight_{n}": round(w, 3)
                     for n, w in zip(EXPERTS, weights[condition], strict=True)
@@ -179,18 +184,23 @@ def analyze():
         )
     write_csv(PART2 / "mixture_summary.csv", summary)
     worst = []
-    for n in names:
-        low, high = np.percentile(np.max(draws[n], axis=0), [2.5, 97.5])
+    light = [i for i, row in enumerate(summary) if row["condition"] != "load 4"]
+    # Without the 4 kg load, where two motions at a torque limit decide the mean: a look
+    # taken after the results were seen.
+    for n, kept in itertools.product(names, [range(len(summary)), light]):
+        part = [losses[n][i] for i in kept]
+        low, high = np.percentile(np.max([draws[n][i] for i in kept], axis=0), [2.5, 97.5])
         worst.append(
             {
                 "controller": n,
-                "largest_loss": round(max(losses[n]), 4),
+                "conditions": "all" if len(kept) == len(summary) else "without 4 kg",
+                "largest_loss": round(max(part), 4),
                 "low": round(low, 4),
                 "high": round(high, 4),
-                "condition": summary[int(np.argmax(losses[n]))]["condition"],
-                "within_limit": int(high <= LIMIT),
-                "conditions_within": int(np.sum(np.array(losses[n]) <= LIMIT)),
-                "conditions": len(summary),
+                "where": summary[kept[int(np.argmax(part))]]["condition"],
+                "verdict": "yes" if high < LIMIT else "no" if low > LIMIT else "open",
+                "conditions_within": int(np.sum(np.array(part) <= LIMIT)),
+                "number": len(kept),
             }
         )
     write_csv(PART2 / "mixture_h7.csv", worst)

@@ -486,6 +486,60 @@ def contact_phrases():
     return phrases
 
 
+def mixture_phrases():
+    """Numbers of the README on random arms and on the weighted controllers."""
+    arms = {
+        float(r["load"]): r
+        for r in read_csv("part2/other_arms_summary.csv")
+        if r["controller"] == "meta"
+    }
+    count = int(arms[0.0]["arms"])
+    require(int(arms[0.0]["arms_better"]) == 0)
+    require(all(int(arms[m]["arms_better"]) == count for m in (1.0, 2.0, 3.0)))
+    gains = [100 * float(arms[m]["gain"]) for m in (1.0, 2.0, 3.0)]
+    worst = {
+        r["controller"]: r for r in read_csv("part2/mixture_h7.csv") if r["conditions"] == "all"
+    }
+    light = {
+        r["controller"]: r for r in read_csv("part2/mixture_h7.csv") if r["conditions"] != "all"
+    }
+    require(worst["mixture"]["verdict"] == "open" and light["mixture"]["verdict"] == "yes")
+    require(all(worst[n]["where"] == "load 4" for n in ("mixture", "halves", "observer", "meta")))
+
+    def percent(row, key="largest_loss"):
+        return f"{100 * float(row[key]):.0f} %"
+
+    table = {r["condition"]: r for r in read_csv("part2/mixture_summary.csv")}
+    for m in ("0", "0.5", "1", "2"):
+        row = table[f"load {m}"]
+        require(float(row["halves_mm"]) < 1.05 * float(row["mixture_mm"]))
+    rows = [
+        f"| {label} | {percent(worst[n])} | {percent(light[n])} |"
+        for n, label in {
+            "mixture": "Weighted by their predictions",
+            "halves": "Fixed mean of observer and learned features",
+            "meta": "Learned features alone",
+            "observer": "Disturbance observer alone",
+            "adaptive": "Load estimation alone",
+        }.items()
+    ]
+    return [
+        *rows,
+        f"On {count} random arms",
+        "off by up to 10 %",
+        f"without a load ({100 * float(arms[0.0]['gain']):.0f} %)",
+        f"better at 1 to 3 kg (+{min(gains):.0f} to +{max(gains):.0f} %)",
+        f"({percent(worst['mixture'], 'low')[:-2]} to {percent(worst['mixture'], 'high')})",
+        "more than 10 % worse",
+        f"in {worst['mixture']['number']} conditions",
+        "| Largest loss | with 4 kg | without 4 kg |",
+        "At 4 kg two of the 20 motions",
+        f"typical motion it loses {percent(table['load 4'], 'loss_median_motion')}",
+        "Up to 2 kg",
+        "the column without 4 kg were added",
+    ]
+
+
 def readme_text():
     text = (ROOT / "README.md").read_text()
     text = re.sub(r"```.*?```", " ", text, flags=re.S)  # commands
@@ -525,7 +579,9 @@ def main():
     require(TRAINING_DURATION == SECONDS[0] and len(TRAINING_SEEDS) == 10)
     require(len(VALIDATION_SEEDS) == 10 and HARMONICS == 3 and EstimatorSettings().lag == 0)
     statements()
-    problems = check("README.md", readme_text(), readme_phrases() + contact_phrases())
+    problems = check(
+        "README.md", readme_text(), readme_phrases() + contact_phrases() + mixture_phrases()
+    )
     problems += check("report.typ", report_text(), report_phrases())
     if problems:
         raise SystemExit("\n".join(problems))

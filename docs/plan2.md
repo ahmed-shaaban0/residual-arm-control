@@ -130,6 +130,17 @@ Weak points: the search has many dimensions for the filter and 150 trials do not
 
 Weak points: at 10 to 40 N almost every detector finds almost everything, so the planned comparison is close to its ceiling. Which learned detector has the best development score changes between searches. One simulated obstacle, one kind of push, and the arm knows its delay exactly. Delays are resolved to 8 ms. Thresholds rest on six alarms in an hour of motion.
 
+**H7: open by its rule, and the weights are not what makes it work.** Four experts, 20 test motions, three training seeds, 12 conditions ([losses](../results/part2/mixture_summary.csv), [largest losses](../results/part2/mixture_h7.csv)):
+
+- The largest loss of the weighted mean is 9 % (interval 5 to 69 %), at 4 kg. Every expert used alone everywhere loses more: learned features 49 %, observer 51 %, load estimation 371 %, computed torque far more. Equal weights for all four lose 270 %.
+- At 4 kg two motions at a torque limit decide the mean and the interval. The median loss over motions there is 22 %, so on a typical motion the promise of H7 is broken. The low mean is no evidence for it.
+- Without the 4 kg load the largest loss is 6 % (5 to 9 %), at 0 kg. This split was made after seeing the results and does not change the verdict.
+- The weights hardly follow the condition. Averaged over a run, the learned features get 0.50 to 0.57 and the observer 0.33 to 0.43 in every condition. Load estimation gets 0.10 at 4 kg, where it is the best expert.
+- So a fixed half-and-half mean of observer and learned features was added, after the results had been seen. It is as good or better in most conditions up to 2 kg and only falls behind with 3 kg (0.148 against 0.137 mm) and 4 kg.
+- The tuning explains part of it: it uses 0, 1 and 2 kg, where the two best experts are close and averaging two noisy estimates is as good as choosing. Judging the torque prediction of the last 20 ms also favours fast experts, whatever the load.
+
+Weak points: three training seeds, the experts that are best at a load differ little, and no condition has a load estimate that is clearly right while the observer is clearly wrong except 4 kg.
+
 ## Check of 2 January 2027: one arm is not many
 
 Written before the runs. The intervals above cover motions and training seeds, but every result of both parts comes from **one** true arm with one set of link masses and friction values. Whether the learned features beat the observer on another arm is not known, so this is the weakest point of the answer to H5.
